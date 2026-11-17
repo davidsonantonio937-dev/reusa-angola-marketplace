@@ -1,23 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "REUSA AO — Compra e venda com confiança" },
+      { name: "description", content: "O marketplace de segunda mão feito para Angola. Descobre bons negócios, vendedores avaliados e produtos com passaporte." },
+      { property: "og:title", content: "REUSA AO — Compra e venda com confiança" },
+      { property: "og:description", content: "Produtos em segunda mão, vendedores avaliados e negócios mais seguros em Angola." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
+  return <div data-testid="reusa-ao-root" />;
 }
