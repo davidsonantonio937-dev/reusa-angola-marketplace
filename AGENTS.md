@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## REUSA AO product boundary
+
+- Treat the escrow, payment receipt checks, identity checks, SMS and administrative workflow as an explicitly non-financial demo until independently verified payment and identity providers are connected; buyer and seller release-code transitions must not bypass the server/database authorization function.
