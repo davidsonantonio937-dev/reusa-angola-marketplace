@@ -1,0 +1,4 @@
+create policy "Users upload identity files to own folder" on storage.objects for insert to authenticated with check (bucket_id='account-verification-private' and (storage.foldername(name))[1]=auth.uid()::text);
+create policy "Users read identity files from own folder" on storage.objects for select to authenticated using (bucket_id='account-verification-private' and (storage.foldername(name))[1]=auth.uid()::text);
+create policy "Users update identity files in own folder" on storage.objects for update to authenticated using (bucket_id='account-verification-private' and (storage.foldername(name))[1]=auth.uid()::text) with check (bucket_id='account-verification-private' and (storage.foldername(name))[1]=auth.uid()::text);
+create policy "Users delete identity files in own folder" on storage.objects for delete to authenticated using (bucket_id='account-verification-private' and (storage.foldername(name))[1]=auth.uid()::text);
