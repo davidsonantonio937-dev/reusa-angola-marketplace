@@ -1,5 +1,6 @@
 import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import marketplaceBanner from "@/assets/reusa-marketplace-banner.jpg";
 import {
   ArrowDown, ArrowDownUp, ArrowLeft, ArrowRight, BadgeCheck, Bike, BookOpen, Camera,
   Check, CheckCircle2, ChevronDown, CircleHelp, Clock3, Copy, CreditCard, Eye, EyeOff,
@@ -108,8 +109,8 @@ const translations = {
     reasonFake: "Anúncio falso", reasonSeller: "Vendedor suspeito", reasonReceipt: "Comprovativo suspeito", reasonPhoto: "Fotografia roubada", reasonOther: "Outro problema",
     reviewTitle: "Avaliar a experiência", rating: "Classificação", comment: "Conta como correu o negócio (mínimo 10 caracteres)", sendReview: "Enviar avaliação", reviewSent: "Avaliação guardada na demonstração.",
     adminTitle: "Centro de moderação", adminSub: "Sinais da comunidade e anúncios por rever.", usersCount: "Utilizadores", listingCount: "Anúncios ativos", reportCount: "Denúncias por rever", flagged: "Sinais por rever", flaggedReceipt: "Comprovativo assinalado como suspeito", suspiciousUser: "Perfil sem histórico · a rever", approve: "Aprovar", block: "Bloquear", remove: "Remover anúncio", ban: "Suspender vendedor", adminHint: "Área de exemplo. As ações reais estão disponíveis apenas para moderadores autorizados.",
-    authentic: "Verificado", pass: "Com passaporte", favorites: "Favoritos", safeTrade: "A segurança vem primeiro", visit: "Ver perfil", goHome: "Ir para o início", addedToasts: "Favorito removido", offerMade: "Proposta enviada ao vendedor.", genericErr: "Não foi possível concluir. Tenta novamente.", close: "Fechar", noFavs: "Guarda produtos com o ícone do coração.", noResults: "Não encontrámos anúncios para estes filtros.", reset: "Limpar filtros", viewed: "Estás a ver dados de exemplo para apresentação.»,
-    offer: "Proposta", negotiation: "Negociar", hours: "Online recentemente", ago: "há 12 min", buyerThanks: "Olá! Ainda está disponível?", sellerThanks: "Sim, está disponível. Posso mostrar hoje!", noMembers: "Respostas reais e entregas seguras.", little: "Pequeno»,
+    authentic: "Verificado", pass: "Com passaporte", favorites: "Favoritos", safeTrade: "A segurança vem primeiro", visit: "Ver perfil", goHome: "Ir para o início", addedToasts: "Favorito removido", offerMade: "Proposta enviada ao vendedor.", genericErr: "Não foi possível concluir. Tenta novamente.", close: "Fechar", noFavs: "Guarda produtos com o ícone do coração.", noResults: "Não encontrámos anúncios para estes filtros.", reset: "Limpar filtros", viewed: "Estás a ver dados de exemplo para apresentação.",
+    offer: "Proposta", negotiation: "Negociar", hours: "Online recentemente", ago: "há 12 min", buyerThanks: "Olá! Ainda está disponível?", sellerThanks: "Sim, está disponível. Posso mostrar hoje!", noMembers: "Respostas reais e entregas seguras.", little: "Pequeno",
   },
   en: {
     home: "Home", explore: "Explore", messages: "Messages", forSeller: "Your shop", forYou: "For you", bell: "Notifications", listItem: "Sell an item", signIn: "Sign in", signOut: "Sign out", language: "Language",
@@ -635,7 +636,7 @@ function ReusaApp() {
         <aside className="filter-strip"><div className="filter-label"><Filter size={15} />{L.filters}</div>
           <Select value={category || "all"} onValueChange={(value) => setCategory(value === "all" ? "" : value)}><SelectTrigger className="filter-select"><SelectValue placeholder={L.allCategories} /></SelectTrigger><SelectContent><SelectItem value="all">{L.allCategories}</SelectItem>{CATEGORIES.map((item) => <SelectItem key={item.name} value={item.name}>{item.name}</SelectItem>)}</SelectContent></Select>
           <Select value={province || "all"} onValueChange={(value) => setProvince(value === "all" ? "" : value)}><SelectTrigger className="filter-select"><SelectValue placeholder={L.allProvinces} /></SelectTrigger><SelectContent><SelectItem value="all">{L.allProvinces}</SelectItem>{ANGOLA_PROVINCES.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select>
-          <Select value={condition || "all"} onValueChange={(value) => setCondition(value === "all" ? "" : value)}><SelectTrigger className="filter-select"><SelectValue placeholder={L.allConditions} /></SelectTrigger><SelectContent><SelectItem value="all">{L.allConditions}</SelectItem><SelectItem value="Pouco usado">{L.littleUsed}</SelectItem><SelectItem value="Usado">{L.used}</SelectItem><SelectItem value="Como novo">{L.likeNew}</SelectItem></SelectContent>
+          <Select value={condition || "all"} onValueChange={(value) => setCondition(value === "all" ? "" : value)}><SelectTrigger className="filter-select"><SelectValue placeholder={L.allConditions} /></SelectTrigger><SelectContent><SelectItem value="all">{L.allConditions}</SelectItem><SelectItem value="Pouco usado">{L.littleUsed}</SelectItem><SelectItem value="Usado">{L.used}</SelectItem><SelectItem value="Como novo">{L.likeNew}</SelectItem></SelectContent></Select>
           <div className="filter-price"><Input aria-label={`${L.price} mínimo`} type="number" placeholder="0 Kz" min="0" value={minPrice || ""} onChange={(event) => setMinPrice(Number(event.target.value))} /><ArrowDown size={13} /><Input aria-label={`${L.price} máximo`} type="number" placeholder="∞ Kz" min="0" value={maxPrice || ""} onChange={(event) => setMaxPrice(Number(event.target.value))} /></div>
           <label className="filter-toggle"><Checkbox checked={verifiedOnly} onCheckedChange={(checked) => setVerifiedOnly(checked === true)} />{L.onlyVerified}</label><label className="filter-toggle"><Checkbox checked={passportOnly} onCheckedChange={(checked) => setPassportOnly(checked === true)} />{L.onlyPassport}</label>
           {(category || province || condition || minPrice || maxPrice || verifiedOnly || passportOnly || query) && <button className="clear-filter" onClick={() => { setCategory(""); setProvince(""); setCondition(""); setMinPrice(0); setMaxPrice(0); setVerifiedOnly(false); setPassportOnly(false); setQuery(""); }}>{L.reset}</button>}
@@ -732,5 +733,3 @@ function LovableMark() {
 
 const Store = ShoppingBag;
 const BellIcon = BadgeCheck;
-
-import marketplaceBanner from "@/assets/reusa-marketplace-banner.jpg";
