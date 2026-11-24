@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evaluateListingPrice, releaseVaultFunds } from "@/lib/reusa-demo";
+import { canViewReleaseCode, evaluateListingPrice, releaseCodeExpiresAt, releaseVaultFunds } from "@/lib/reusa-demo";
 
 describe("Reusa AO risk signals", () => {
   it("flags an Angola-market price below 180,000 Kz", () => {
@@ -11,6 +11,14 @@ describe("Reusa AO risk signals", () => {
 });
 
 describe("Reusa AO vault release", () => {
+  it("shows the release code to buyers only", () => {
+    expect(canViewReleaseCode("buyer")).toBe(true);
+    expect(canViewReleaseCode("seller")).toBe(false);
+    expect(canViewReleaseCode("admin")).toBe(false);
+  });
+  it("expires a release code exactly 24 hours after confirmation", () => {
+    expect(releaseCodeExpiresAt(0)).toBe(86_400_000);
+  });
   it("releases funds only with the exact four-digit buyer code", () => {
     expect(releaseVaultFunds("7392", "7392", 0).status).toBe("released");
   });

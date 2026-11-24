@@ -196,6 +196,12 @@
 
 .reusa-app { min-height: 100vh; background: var(--background); color: var(--foreground); transition: background-color .25s ease, color .25s ease; }
 .site-header { position: sticky; z-index: 40; top: 0; background: color-mix(in oklch, var(--background) 93%, transparent); border-bottom: 1px solid var(--border); backdrop-filter: blur(18px); }
+.demo-ribbon { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; min-height: 38px; padding: 5px 14px; border-bottom: 1px solid var(--border); background: var(--reusa-yellow); color: var(--reusa-ink); font-size: 9px; }
+.demo-ribbon > span { display: flex; align-items: center; gap: 5px; font-weight: 750; letter-spacing: .08em; }
+.demo-ribbon > strong { padding-left: 9px; border-left: 1px solid color-mix(in oklch, var(--reusa-ink) 22%, transparent); font-size: 9px; }
+.demo-ribbon > div { display: flex; gap: 5px; }
+.demo-ribbon button { border: 1px solid color-mix(in oklch, var(--reusa-ink) 22%, transparent); border-radius: 3px; padding: 4px 8px; background: var(--card); color: var(--foreground); font-size: 8px; font-weight: 650; cursor: pointer; }
+.demo-ribbon button:hover { background: var(--reusa-mint); }
 .header-inner { width: min(1248px, calc(100% - 64px)); min-height: 72px; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 22px; }
 .brand-mark, .footer-brand { display: inline-flex; align-items: center; gap: 9px; background: transparent; color: var(--foreground); border: 0; cursor: pointer; text-align: left; }
 .brand-seal { display: grid; place-items: center; width: 37px; height: 37px; background: var(--reusa-ink); color: oklch(1 0 0); border-radius: 50%; font-family: var(--font-editorial); font-size: 17px; font-weight: 800; letter-spacing: 0; }
@@ -245,6 +251,12 @@
 .hero-bottom-divider { height: 25px; width: 1px; background: oklch(1 0 0 / 28%); }
 .hero-see { margin-left: auto; color: oklch(1 0 0); font-size: 11px; }
 .hero-caption { position: absolute; right: 23px; bottom: 64px; color: oklch(1 0 0 / 82%); font-size: 8px; letter-spacing: .16em; writing-mode: vertical-rl; }
+.demo-launch { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin: 17px 0 0; padding: 11px 15px; border: 1px solid var(--border); border-left: 3px solid var(--reusa-orange); border-radius: 3px; background: var(--card); }
+.demo-launch > div:first-child { min-width: 180px; }
+.demo-launch > div:first-child p { margin: 4px 0 0; color: var(--muted-foreground); font-size: 9px; }
+.demo-launch > div:last-child { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+.demo-launch button { min-height: 32px; border-radius: 3px; padding-inline: 10px; font-size: 9px; }
+.demo-launch .demo-admin-button { background: var(--reusa-ink); color: oklch(1 0 0); box-shadow: none; }
 .hero-caption span { color: var(--reusa-orange); }
 .category-section, .product-section { padding-top: 45px; }
 .section-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; margin-bottom: 20px; }
@@ -740,6 +752,12 @@
   .header-actions .theme-toggle { width: 32px; height: 32px; }
   .site-header { z-index: 50; }
   .home-page { padding-top: 11px; }
+  .demo-launch { align-items: flex-start; flex-direction: column; gap: 9px; padding: 11px; }
+  .demo-launch > div:last-child { width: 100%; justify-content: flex-start; }
+  .demo-launch button { flex: 1; min-width: 105px; padding-inline: 5px; font-size: 8px; }
+  .demo-ribbon { gap: 6px; padding-inline: 7px; font-size: 7px; }
+  .demo-ribbon > strong { padding-left: 5px; font-size: 8px; }
+  .demo-ribbon button { padding: 4px 5px; font-size: 7px; }
   .hero-banner { min-height: 480px; }
   .hero-cover { object-position: 70% center; }
   .hero-tint { background: linear-gradient(90deg, oklch(.176 .045 248 / 78%), oklch(.176 .045 248 / 36%) 73%, oklch(.176 .045 248 / 18%)), linear-gradient(0deg, oklch(.176 .045 248 / 59%), transparent 70%); }
@@ -808,6 +826,7 @@
   .site-footer > div { gap: 7px; }
   .site-footer > div button { padding: 3px 1px; font-size: 7px; }
   .mobile-bottom-nav { position: fixed; z-index: 49; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, 1fr); min-height: 59px; padding: 5px 4px max(5px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: color-mix(in oklch, var(--background) 95%, transparent); backdrop-filter: blur(14px); }
+  .demo-mode .mobile-bottom-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .mobile-bottom-nav > button { position: relative; display: grid; align-content: center; justify-items: center; gap: 3px; border: 0; background: transparent; color: var(--muted-foreground); font-size: 7px; cursor: pointer; }
   .mobile-bottom-nav > button.active { color: var(--reusa-orange); font-weight: 700; }
   .mobile-icon-wrap { position: relative; display: grid; place-items: center; height: 21px; }

@@ -32,3 +32,4 @@ use the editor.
 ## REUSA AO product boundary
 
 - Treat the escrow, payment receipt checks, identity checks, SMS and administrative workflow as an explicitly non-financial demo until independently verified payment and identity providers are connected; buyer and seller release-code transitions must not bypass the server/database authorization function.
+- Keep presentation-only actors and sample transaction state client-side; never use demo actors for backend writes or store buyer release codes, so demonstrations cannot grant real permissions or expose the code across reloads.

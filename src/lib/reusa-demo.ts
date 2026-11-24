@@ -57,3 +57,11 @@ export function releaseVaultFunds(code: string, expectedCode: string, attempts: 
   }
   return { status: "released" as const, attempts };
 }
+
+export function canViewReleaseCode(role: "guest" | "buyer" | "seller" | "admin") {
+  return role === "buyer";
+}
+
+export function releaseCodeExpiresAt(now: number) {
+  return now + 24 * 60 * 60 * 1000;
+}

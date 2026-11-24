@@ -9,7 +9,7 @@ import {
   Shield, ShieldAlert, ShieldCheck, ShoppingBag, Smartphone, Sparkles, Star, Sun,
   TicketCheck, Trash2, TrendingDown, Tv, Upload, User, UserCheck, Wallet, X,
 } from "lucide-react";
-import { toast } from "sonner";
+import { Toaster, toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ANGOLA_PROVINCES, CATEGORIES, SEED_LISTINGS, evaluateListingPrice, type Listing } from "@/lib/reusa-demo";
+import { ANGOLA_PROVINCES, CATEGORIES, SEED_LISTINGS, canViewReleaseCode, evaluateListingPrice, releaseCodeExpiresAt, releaseVaultFunds, type Listing } from "@/lib/reusa-demo";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -111,8 +111,10 @@ const translations = {
     adminTitle: "Centro de moderação", adminSub: "Sinais da comunidade e anúncios por rever.", usersCount: "Utilizadores", listingCount: "Anúncios ativos", reportCount: "Denúncias por rever", flagged: "Sinais por rever", flaggedReceipt: "Comprovativo assinalado como suspeito", suspiciousUser: "Perfil sem histórico · a rever", approve: "Aprovar", block: "Bloquear", remove: "Remover anúncio", ban: "Suspender vendedor", adminHint: "Área de exemplo. As ações reais estão disponíveis apenas para moderadores autorizados.",
     authentic: "Verificado", pass: "Com passaporte", favorites: "Favoritos", safeTrade: "A segurança vem primeiro", visit: "Ver perfil", goHome: "Ir para o início", addedToasts: "Favorito removido", offerMade: "Proposta enviada ao vendedor.", genericErr: "Não foi possível concluir. Tenta novamente.", close: "Fechar", noFavs: "Guarda produtos com o ícone do coração.", noResults: "Não encontrámos anúncios para estes filtros.", reset: "Limpar filtros", viewed: "Estás a ver dados de exemplo para apresentação.",
     offer: "Proposta", negotiation: "Negociar", hours: "Online recentemente", ago: "há 12 min", buyerThanks: "Olá! Ainda está disponível?", sellerThanks: "Sim, está disponível. Posso mostrar hoje!", noMembers: "Respostas reais e entregas seguras.", little: "Pequeno",
+    demoHeading: "Experimenta a demonstração", demoHint: "Perfis de exemplo, sem pagamentos nem permissões reais.", demoBuyer: "Explorar como comprador", demoSeller: "Abrir loja de exemplo", demoAdmin: "Ver moderação de exemplo", demoRibbon: "MODO DE APRESENTAÇÃO", demoSwitch: "Mudar perfil de demonstração",
   },
   en: {
+    demoHeading: "Try the presentation", demoHint: "Sample profiles with no real payments or permissions.", demoBuyer: "Explore as a buyer", demoSeller: "Open a sample shop", demoAdmin: "View sample moderation", demoRibbon: "PRESENTATION MODE", demoSwitch: "Switch demo profile",
     home: "Home", explore: "Explore", messages: "Messages", forSeller: "Your shop", forYou: "For you", bell: "Notifications", listItem: "Sell an item", signIn: "Sign in", signOut: "Sign out", language: "Language",
     tagline: "Buy and sell.\nWith more peace of mind.", heroSub: "Thousands of great pre-loved finds, right near you.", search: "What are you looking for today?", location: "All Angola", searchButton: "Search", categories: "Explore by category",
     picks: "Trusted finds", all: "View all", nearby: "Good finds near you", recent: "Just listed", products: "listings", sellers: "trusted sellers", safe: "SAFER PERSON-TO-PERSON TRADING",
@@ -128,7 +130,19 @@ const translations = {
 
 type Message = { id: string; sender: string; body: string; mine: boolean };
 type Conversation = { id: string; listing: Listing; peer: string; messages: Message[]; offer?: number };
-type OrderDemo = { id: string; listing: Listing; price: number; fee: number; method: string; receipt?: string; reference?: string; status: string; code?: string; expires?: number; attempts: number; dispute?: boolean };
+type OrderDemo = { id: string; listing: Listing; price: number; fee: number; method: string; receipt?: string; reference?: string; status: string; code?: string; expires?: number; attempts: number; dispute?: boolean; buyerId?: string };
+
+function clearReleaseCode(order: OrderDemo, updates: Omit<Partial<OrderDemo>, "code">): OrderDemo {
+  const next = { ...order, ...updates };
+  delete next.code;
+  return next;
+}
+
+function clearReleaseCode(order: OrderDemo, updates: Omit<Partial<OrderDemo>, "code">): OrderDemo {
+  const next = { ...order, ...updates };
+  delete next.code;
+  return next;
+}
 
 function readLocal<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -144,6 +158,7 @@ function ReusaApp() {
   const t = translations;
   const [lang, setLang] = React.useState<Language>("pt");
   const [dark, setDark] = React.useState(false);
+  const [demoMode, setDemoMode] = React.useState(false);
   const [panel, setPanel] = React.useState<Panel>("home");
   const [role, setRole] = React.useState<Role>("guest");
   const [activeAccount, setActiveAccount] = React.useState<{ id: string; full_name: string; email: string; account_type: Role } | null>(null);
@@ -224,24 +239,25 @@ function ReusaApp() {
     void supabase.auth.getSession().then(({ data }) => {
       const user = data.session?.user;
       if (user) {
-        setActiveAccount({ id: user.id, email: user.email ?? "", full_name: user.user_metadata?.full_name ?? "Utilizador", account_type: user.user_metadata?.account_type === "seller" ? "seller" : "buyer" });
-        const initialRole: Role = user.user_metadata?.account_type === "seller" ? "seller" : "buyer";
+        setActiveAccount({ id: user.id, email: user.email ?? "", full_name: user.user_metadata["full_name"] ?? "Utilizador", account_type: user.user_metadata["account_type"] === "seller" ? "seller" : "buyer" });
+        const initialRole: Role = user.user_metadata["account_type"] === "seller" ? "seller" : "buyer";
         setRole(initialRole);
         void supabase.from("profiles").select("full_name,account_type").eq("id", user.id).maybeSingle().then(({ data: profile }) => {
           if (profile) {
-            setActiveAccount((current) => current ? { ...current, full_name: profile.full_name, account_type: profile.account_type as Role } : current);
-            setRole(profile.account_type as Role);
+            setActiveAccount((current) => current ? { ...current, full_name: profile["full_name"], account_type: profile["account_type"] as Role } : current);
+            setRole(profile["account_type"] as Role);
           }
         });
       }
     });
     const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") {
-        setRole("guest"); setActiveAccount(null); setPanel("home");
+        setRole("guest"); setDemoMode(false); setActiveAccount(null); setPanel("home");
       }
       if ((event === "SIGNED_IN" || event === "USER_UPDATED") && session?.user) {
-        setActiveAccount({ id: session.user.id, email: session.user.email ?? "", full_name: session.user.user_metadata?.full_name ?? "Utilizador", account_type: session.user.user_metadata?.account_type === "seller" ? "seller" : "buyer" });
-        setRole(session.user.user_metadata?.account_type === "seller" ? "seller" : "buyer");
+        setDemoMode(false);
+        setActiveAccount({ id: session.user.id, email: session.user.email ?? "", full_name: session.user.user_metadata["full_name"] ?? "Utilizador", account_type: session.user.user_metadata["account_type"] === "seller" ? "seller" : "buyer" });
+        setRole(session.user.user_metadata["account_type"] === "seller" ? "seller" : "buyer");
         setPanel("home");
       }
     });
@@ -260,7 +276,15 @@ function ReusaApp() {
   React.useEffect(() => { if (hydrated) { localStorage.setItem("reusa-language", lang); localStorage.setItem("reusa-demo-state", JSON.stringify(state)); } }, [lang, state, hydrated]);
   React.useEffect(() => { if (hydrated) localStorage.setItem("reusa-demo-listings", JSON.stringify(listings.filter((item) => !SEED_LISTINGS.some((sample) => sample.id === item.id)))); }, [listings, hydrated]);
   React.useEffect(() => { if (hydrated) localStorage.setItem("reusa-demo-conversations", JSON.stringify(conversations)); }, [conversations, hydrated]);
-  React.useEffect(() => { if (hydrated) localStorage.setItem("reusa-demo-orders", JSON.stringify(orders)); }, [orders, hydrated]);
+  React.useEffect(() => {
+    if (!hydrated) return;
+    const shareSafeOrders = orders.map(({ code, receipt, ...order }) => {
+      void code;
+      void receipt;
+      return { ...order, ...(order.status === "awaiting_release_code" ? { status: "held_in_vault" } : {}) };
+    });
+    localStorage.setItem("reusa-demo-orders", JSON.stringify(shareSafeOrders));
+  }, [orders, hydrated]);
 
   const L = translations[lang];
   const activeOrder = orders.find((order) => order.id === orderId) ?? orders[0] ?? null;
@@ -271,6 +295,14 @@ function ReusaApp() {
   const [pendingFormError, setPendingFormError] = React.useState("");
 
   function navigate(next: Panel) { setPanel(next); setModal("none"); setPendingFormError(""); }
+  function enterDemo(nextRole: "buyer" | "seller" | "admin") {
+    const demoName = nextRole === "buyer" ? "Davi Apresentação" : nextRole === "seller" ? "Lurdes Vendas" : "Moderação Demo";
+    setDemoMode(true);
+    setRole(nextRole);
+    setActiveAccount({ id: `demo-${nextRole}`, full_name: demoName, email: `${nextRole}@demo.reusa.ao`, account_type: nextRole });
+    setAuthMode("choose");
+    navigate(nextRole === "seller" ? "dashboard" : nextRole === "admin" ? "admin" : "home");
+  }
   function showAuth(nextRole: "buyer" | "seller" = "buyer", mode: "choose" | "login" | "signup" = "choose") {
     setAuthRole(nextRole); setAuthMode(mode); setAuthError(""); setTermsAccepted(false); setPanel("auth"); setModal("none");
   }
@@ -290,7 +322,7 @@ function ReusaApp() {
       const existing = conversations.find((itemConversation) => itemConversation.listing.id === item.id && itemConversation.peer === item.seller);
       if (existing) {
         setActiveConversation(existing.id);
-        if (initial) setConversations((previous) => previous.map((row) => row.id === existing.id ? { ...row, messages: [...row.messages, { id: `${Date.now()}`, sender: activeAccount?.full_name ?? "", body: initial, mine: true }], offer: offerValue ?? row.offer } : row));
+        if (initial) setConversations((previous) => previous.map((row) => row.id === existing.id ? { ...row, messages: [...row.messages, { id: `${Date.now()}`, sender: activeAccount?.full_name ?? "", body: initial, mine: true }], ...(offerValue !== undefined ? { offer: offerValue } : row.offer !== undefined ? { offer: row.offer } : {}) } : row));
         setPanel("chat"); setModal("none"); return;
       }
       const created: Conversation = { id: String(Date.now()), listing: item, peer: item.seller, messages: [{ id: "welcome", sender: item.seller, body: L.sellerThanks, mine: false }, ...(initial ? [{ id: `${Date.now() + 1}`, sender: activeAccount?.full_name ?? "", body: initial, mine: true }] : [])], ...(offerValue ? { offer: offerValue } : {}) };
@@ -301,7 +333,7 @@ function ReusaApp() {
     requireMember(() => {
       if (role !== "buyer") { notify(L.genericErr, false); return; }
       const id = crypto.randomUUID();
-      const order: OrderDemo = { id, listing: item, price: item.price, fee: Math.round(item.price * 0.035), method: paymentMethod, status: "receipt_review", attempts: 0 };
+      const order: OrderDemo = { id, listing: item, price: item.price, fee: Math.round(item.price * 0.035), method: paymentMethod, status: "receipt_review", attempts: 0, ...(activeAccount ? { buyerId: activeAccount.id } : {}) };
       setOrders((previous) => [order, ...previous]); setOrderId(id); setReceiptFile(null); setReceiptAmount(""); setOperationReference(""); navigate("vault");
     });
   }
@@ -311,7 +343,8 @@ function ReusaApp() {
       if (!authEmail || !authPassword) { setAuthError(L.invalidLogin); return; }
       const { data, error } = await supabase.auth.signInWithPassword({ email: authEmail, password: authPassword });
       if (error || !data.user) { setAuthError(L.invalidLogin); return; }
-      setActiveAccount({ id: data.user.id, email: data.user.email ?? authEmail, full_name: data.user.user_metadata?.full_name ?? authEmail.split("@")[0] ?? "Utilizador", account_type: authRole });
+      setDemoMode(false);
+      setActiveAccount({ id: data.user.id, email: data.user.email ?? authEmail, full_name: data.user.user_metadata["full_name"] ?? authEmail.split("@")[0] ?? "Utilizador", account_type: authRole });
       setRole(authRole); navigate("home"); toast.success(L.welcome); return;
     }
     const e164 = authPhone.replace(/\s/g, "");
@@ -321,14 +354,14 @@ function ReusaApp() {
     const { data, error } = await supabase.auth.signUp({ email: authEmail, password: authPassword, options: { emailRedirectTo: window.location.origin, data: { full_name: authName, phone: e164, province: authProvince, municipality: authMunicipality, account_type: authRole, seller_kind: authRole === "seller" ? shopType : null } } });
     if (error) { setAuthError(error.message); return; }
     if (!data.session) { setAuthError(L.welcome); return; }
-    setActiveAccount({ id: data.user?.id ?? "", email: authEmail, full_name: authName, account_type: authRole }); setRole(authRole); navigate("home"); toast.success(L.welcome);
+    setDemoMode(false); setActiveAccount({ id: data.user?.id ?? "", email: authEmail, full_name: authName, account_type: authRole }); setRole(authRole); navigate("home"); toast.success(L.welcome);
   }
   async function socialLogin(provider: "google" | "lovable") {
     const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
     if (result.error) { setAuthError(result.error.message); return; }
     if (!result.redirected) navigate("home");
   }
-  async function signOut() { await supabase.auth.signOut(); setRole("guest"); setActiveAccount(null); navigate("home"); toast.success(L.signOut); }
+  async function signOut() { if (!demoMode) await supabase.auth.signOut(); setDemoMode(false); setRole("guest"); setActiveAccount(null); navigate("home"); toast.success(L.signOut); }
   function publishForm(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setPendingFormError("");
     if (!publishCategory || publishTitle.trim().length < 10 || Number(publishPrice) <= 0 || publishDescription.trim().length < 20 || !publishPhotos.length || !publishProvince || !publishState) {
@@ -338,32 +371,25 @@ function ReusaApp() {
     const newListing: Listing = { id: crypto.randomUUID(), title: publishTitle.trim(), enTitle: publishTitle.trim(), price: Number(publishPrice), category: publishCategory, province: publishProvince, state: publishState, image: publishPhotoUrls[0] ?? SEED_LISTINGS[0]?.image ?? "", seller: activeAccount.full_name, rating: 5, passport: "", verified: false, views: 0, messages: 0, risk: evaluateListingPrice(Number(publishPrice)) };
     void (async () => {
       const uploadedImages: string[] = [];
-      for (const [index, imageFile] of publishPhotos.entries()) {
-        const cleanName = imageFile.name.replace(/[^\w.-]/g, "-");
-        const path = `${activeAccount.id}/${crypto.randomUUID()}-${cleanName}`;
-        const { error: uploadError } = await supabase.storage.from("marketplace-public").upload(path, imageFile, { upsert: false });
-        if (uploadError) {
-          const demoUrl = publishPhotoUrls[index];
-          if (demoUrl) uploadedImages.push(demoUrl);
-        } else {
-          const result = supabase.storage.from("marketplace-public").getPublicUrl(path);
-          uploadedImages.push(result.data.publicUrl);
+      if (!demoMode) {
+        for (const [index, imageFile] of publishPhotos.entries()) {
+          const cleanName = imageFile.name.replace(/[^\w.-]/g, "-");
+          const path = `${activeAccount.id}/${crypto.randomUUID()}-${cleanName}`;
+          const { error: uploadError } = await supabase.storage.from("marketplace-public").upload(path, imageFile, { upsert: false });
+          if (uploadError) {
+            const demoUrl = publishPhotoUrls[index];
+            if (demoUrl) uploadedImages.push(demoUrl);
+          } else {
+            const result = supabase.storage.from("marketplace-public").getPublicUrl(path);
+            uploadedImages.push(result.data.publicUrl);
+          }
+        }
+        if (uploadedImages.length) {
+          await supabase.from("listings").insert({ id: newListing.id, seller_id: activeAccount.id, title: newListing.title, category: newListing.category, description: publishDescription.trim(), price_kz: newListing.price, province: publishProvince, municipality: publishMunicipality, item_condition: publishState, image_urls: uploadedImages, video_url: null, risk_level: newListing.risk === "high" ? "high" : "low" });
         }
       }
-      let listingError: { message: string } | null = null;
-      if (uploadedImages.length) {
-        const { error } = await supabase.from("listings").insert({ seller_id: activeAccount.id, title: newListing.title, category: newListing.category, description: publishDescription.trim(), price_kz: newListing.price, province: publishProvince, municipality: publishMunicipality, item_condition: publishState, image_urls: uploadedImages, video_url: publishVideo ? null : null, risk_level: newListing.risk === "high" ? "high" : "low" }).select().single();
-        listingError = error;
-      } else {
-        listingError = { message: "Photo upload unavailable" };
-      }
-      if (listingError) {
-        setListings((previous) => [newListing, ...previous]);
-        notify(L.published, true);
-      } else {
-        setListings((previous) => [{ ...newListing, image: uploadedImages[0] ?? newListing.image }, ...previous]);
-        notify(L.published, true);
-      }
+      setListings((previous) => [{ ...newListing, image: uploadedImages[0] ?? newListing.image }, ...previous]);
+      notify(L.published, true);
       setPublishStep(1); setPublishTitle(""); setPublishDescription(""); setPublishPrice(""); setPublishCategory(""); setPublishPhotos([]); setPublishPhotoUrls([]); setPublishVideo(null); setPublishProvince(""); setPublishMunicipality(""); setPublishState(""); navigate("dashboard");
     })();
   }
@@ -378,19 +404,21 @@ function ReusaApp() {
     setPendingFormError("");
     try {
       const code = `AO-${item.category.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 6)}-${String(Date.now()).slice(-4)}`;
-      const photoPath = `${activeAccount.id}/passaporte/${crypto.randomUUID()}-${passportPhoto.name.replace(/[^\w.-]/g, "-")}`;
-      const videoPath = `${activeAccount.id}/passaporte/${crypto.randomUUID()}-${passportVideo.name.replace(/[^\w.-]/g, "-")}`;
-      const [photoUpload, videoUpload] = await Promise.all([
-        supabase.storage.from("account-verification-private").upload(photoPath, passportPhoto, { contentType: passportPhoto.type, upsert: false }),
-        supabase.storage.from("account-verification-private").upload(videoPath, passportVideo, { contentType: passportVideo.type, upsert: false }),
-      ]);
-      if (photoUpload.error || videoUpload.error) throw new Error(lang === "pt" ? "Não foi possível carregar os ficheiros. Verifica se publicaste um anúncio." : "Files could not be uploaded. Make sure the listing has been published.");
-      const photoSigned = await supabase.storage.from("account-verification-private").createSignedUrl(photoPath, 365 * 24 * 60 * 60);
-      const videoSigned = await supabase.storage.from("account-verification-private").createSignedUrl(videoPath, 365 * 24 * 60 * 60);
-      const { error: passportError } = await supabase.from("passports").insert({ listing_id: item.id, passport_code: code, submitted_by: activeAccount.id, photo_url: photoSigned.data?.signedUrl ?? photoPath, video_url: videoSigned.data?.signedUrl ?? videoPath });
-      if (passportError) throw passportError;
-      const { error: updateError } = await supabase.from("listings").update({ passport_code: code }).eq("id", item.id).eq("seller_id", activeAccount.id);
-      if (updateError) throw updateError;
+      if (!demoMode) {
+        const photoPath = `${activeAccount.id}/passaporte/${crypto.randomUUID()}-${passportPhoto.name.replace(/[^\w.-]/g, "-")}`;
+        const videoPath = `${activeAccount.id}/passaporte/${crypto.randomUUID()}-${passportVideo.name.replace(/[^\w.-]/g, "-")}`;
+        const [photoUpload, videoUpload] = await Promise.all([
+          supabase.storage.from("account-verification-private").upload(photoPath, passportPhoto, { contentType: passportPhoto.type, upsert: false }),
+          supabase.storage.from("account-verification-private").upload(videoPath, passportVideo, { contentType: passportVideo.type, upsert: false }),
+        ]);
+        if (photoUpload.error || videoUpload.error) throw new Error(lang === "pt" ? "Não foi possível carregar os ficheiros. Verifica se publicaste um anúncio." : "Files could not be uploaded. Make sure the listing has been published.");
+        const photoSigned = await supabase.storage.from("account-verification-private").createSignedUrl(photoPath, 365 * 24 * 60 * 60);
+        const videoSigned = await supabase.storage.from("account-verification-private").createSignedUrl(videoPath, 365 * 24 * 60 * 60);
+        const { error: passportError } = await supabase.from("passports").insert({ listing_id: item.id, passport_code: code, submitted_by: activeAccount.id, photo_url: photoSigned.data?.signedUrl ?? photoPath, video_url: videoSigned.data?.signedUrl ?? videoPath });
+        if (passportError) throw passportError;
+        const { error: updateError } = await supabase.from("listings").update({ passport_code: code }).eq("id", item.id).eq("seller_id", activeAccount.id);
+        if (updateError) throw updateError;
+      }
       setListings((previous) => previous.map((listing) => listing.id === item.id ? { ...listing, passport: code } : listing));
       setState((previous) => ({ ...previous, notices: [lang === "pt" ? `Passaporte ${code} criado` : `Passport ${code} created`, ...previous.notices] }));
       notify(L.passportMade); navigate("dashboard"); setPassportPhoto(null); setPassportVideo(null); setPassportListing("");
@@ -399,106 +427,67 @@ function ReusaApp() {
   async function submitIdentity(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!identityFront || !identitySelfie || !smsEntered || !activeAccount) { setPendingFormError(lang === "pt" ? "Carrega os dois documentos e confirma o telefone." : "Upload both documents and verify your phone."); return; }
     const files = [identityFront, identitySelfie];
-    for (const file of files) {
-      const safe = file.name.replace(/[^\w.-]/g, "-");
-      const { error } = await supabase.storage.from("account-verification-private").upload(`${activeAccount.id}/identidade/${crypto.randomUUID()}-${safe}`, file, { contentType: file.type, upsert: false });
-      if (error) { notify(L.genericErr, false); return; }
+    if (!demoMode) {
+      for (const file of files) {
+        const safe = file.name.replace(/[^\w.-]/g, "-");
+        const { error } = await supabase.storage.from("account-verification-private").upload(`${activeAccount.id}/identidade/${crypto.randomUUID()}-${safe}`, file, { contentType: file.type, upsert: false });
+        if (error) { notify(L.genericErr, false); return; }
+      }
     }
     notify(L.identitySent); setIdentityFront(null); setIdentitySelfie(null); setPendingFormError(""); navigate("dashboard");
   }
   async function submitOrderReceipt(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!activeOrder || !receiptFile || !receiptAmount || !operationReference.trim() || Number(receiptAmount) !== activeOrder.price) { setPendingFormError(!receiptFile ? L.required : L.receiptSuspicious); return; }
-    if (!activeAccount) { showAuth(); return; }
-    try {
-      const safe = receiptFile.name.replace(/[^\w.-]/g, "-");
-      const path = `${activeAccount.id}/comprovativos/${crypto.randomUUID()}-${safe}`;
-      const { error: uploadError } = await supabase.storage.from("account-verification-private").upload(path, receiptFile, { contentType: receiptFile.type, upsert: false });
-      if (uploadError) throw uploadError;
-      const result = await supabase.storage.from("account-verification-private").createSignedUrl(path, 365 * 24 * 60 * 60);
-      const { data: orderRow, error: orderError } = await supabase.from("orders").insert({ listing_id: activeOrder.listing.id, buyer_id: activeAccount.id, seller_id: selected?.id === activeOrder.listing.id ? selected.seller : (activeOrder.listing.id === "iphone-13" ? "" : ""), product_price_kz: activeOrder.price, platform_fee_kz: activeOrder.fee, payment_method: activeOrder.method }).select("id,seller_id").single();
-      let savedOrderId = orderRow?.id ?? activeOrder.id;
-      if (orderError) {
-        const { data: listingRow } = await supabase.from("listings").select("seller_id").eq("id", activeOrder.listing.id).maybeSingle();
-        if (!listingRow) throw orderError;
-        const { data: fallbackRow, error: fallbackError } = await supabase.from("orders").insert({ listing_id: activeOrder.listing.id, buyer_id: activeAccount.id, seller_id: listingRow.seller_id, product_price_kz: activeOrder.price, platform_fee_kz: activeOrder.fee, payment_method: activeOrder.method }).select("id,seller_id").single();
-        if (fallbackError) throw fallbackError;
-        savedOrderId = fallbackRow.id;
-      }
-      await supabase.from("orders").update({ status: "held_in_vault", receipt_url: result.data?.signedUrl ?? path, operation_reference: operationReference.trim() }).eq("id", savedOrderId).eq("buyer_id", activeAccount.id);
-      setOrders((old) => old.map((item) => item.id === activeOrder.id ? { ...item, receipt: result.data?.signedUrl ?? path, reference: operationReference, status: "held_in_vault" } : item));
-      setState((old) => ({ ...old, notices: [L.noticePay, ...old.notices] })); notify(L.receiptGood); navigate("delivery");
-    } catch { setPendingFormError(L.genericErr); }
+    const receiptPreview = URL.createObjectURL(receiptFile);
+    setOrders((old) => old.map((item) => item.id === activeOrder.id ? { ...item, receipt: receiptPreview, reference: operationReference.trim(), status: "held_in_vault" } : item));
+    setState((old) => ({ ...old, notices: [L.noticePay, ...old.notices] }));
+    setPendingFormError("");
+    notify(L.receiptGood);
+    navigate("delivery");
   }
   async function submitRelease(action: "confirm_delivery" | "dispute") {
-    if (!activeOrder || !activeAccount) return;
-    const releaseCode = makeCode();
-    const releaseHash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(releaseCode)))).map((byte) => byte.toString(16).padStart(2, "0")).join("");
-    const { data: persisted, error } = await supabase.rpc("settle_vault_order", { _order_id: activeOrder.id, _action: action === "dispute" ? "dispute" : "confirm_delivery", _release_hash: action === "confirm_delivery" ? releaseHash : null });
-    if (error) {
-      if (error.message.includes("Invalid delivery transition")) { notify(L.genericErr, false); return; }
-    }
+    if (!activeOrder || !activeAccount || role !== "buyer") return;
     if (action === "dispute") {
-      setOrders((old) => old.map((item) => item.id === activeOrder.id ? { ...item, status: "disputed", dispute: true, code: undefined } : item));
+      setOrders((old) => old.map((item) => item.id === activeOrder.id ? clearReleaseCode(item, { status: "disputed", dispute: true }) : item));
       notify(L.disputes, false); navigate("wallet"); return;
     }
-    if (persisted && typeof persisted === "object" && "status" in persisted && persisted.status !== "awaiting_release_code") { notify(L.genericErr, false); return; }
-    const expiry = Date.now() + 24 * 60 * 60 * 1000;
+    const releaseCode = makeCode();
+    const expiry = releaseCodeExpiresAt(Date.now());
     setOrders((old) => old.map((item) => item.id === activeOrder.id ? { ...item, status: "awaiting_release_code", code: releaseCode, expires: expiry } : item));
-    setState((old) => ({ ...old, notices: [`${L.releaseCode}: ${releaseCode}`, ...old.notices] }));
-    notify(lang === "pt" ? `Código de libertação: ${releaseCode}` : `Release code: ${releaseCode}`); navigate("wallet");
+    setState((old) => ({ ...old, notices: [lang === "pt" ? "Código de libertação preparado" : "Release code prepared", ...old.notices] }));
+    notify(L.awaitingCode); navigate("wallet");
   }
-  async function submitSellerCode(event: React.FormEvent<HTMLFormElement>) {
+  function submitSellerCode(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!activeOrder || !activeAccount) return;
     if (role !== "seller") { notify(L.genericErr, false); return; }
     const simulated = activeOrder.code;
     if (!activeOrder.expires || activeOrder.expires < Date.now()) { notify(L.codeWrong, false); return; }
-    const result = releaseVaultFundsLocal(releaseInput, simulated, activeOrder.attempts);
-    try {
-      const { data: persisted, error } = await supabase.rpc("settle_vault_order", { _order_id: activeOrder.id, _action: "release", _code: releaseInput });
-      if (!error && persisted && typeof persisted === "object" && "status" in persisted) {
-        const status = String(persisted.status);
-        if (status === "released") {
-          setOrders((old) => old.map((item) => item.id === activeOrder.id ? { ...item, status, code: undefined } : item)); setReleaseInput(""); notify(L.codeCorrect); navigate("wallet"); return;
-        }
-        if (status === "locked") { setOrders((old) => old.map((item) => item.id === activeOrder.id ? { ...item, status: "locked", attempts: 3, code: undefined } : item)); notify(L.codeLocked, false); navigate("wallet"); return; }
-        setOrders((old) => old.map((item) => item.id === activeOrder.id ? { ...item, attempts: Number("attempts" in persisted ? persisted.attempts : item.attempts + 1) } : item));
-        setReleaseInput(""); notify(L.codeWrong, false); return;
-      }
-      if (error && !error.message.includes("Invalid release transition")) { setReleaseInput(""); notify(L.genericErr, false); return; }
-    } catch { /* sample transactions use the local presentation data */ }
+    const result = releaseVaultFunds(releaseInput, simulated ?? "", activeOrder.attempts);
     if (result.status === "released") {
-      setOrders((old) => old.map((item) => item.id === activeOrder.id ? { ...item, status: "released", code: undefined } : item)); setReleaseInput(""); notify(L.codeCorrect); navigate("wallet"); return;
+      setOrders((old) => old.map((item) => item.id === activeOrder.id ? clearReleaseCode(item, { status: "released" }) : item)); setReleaseInput(""); notify(L.codeCorrect); navigate("wallet"); return;
     }
-    setOrders((old) => old.map((item) => item.id === activeOrder.id ? { ...item, status: result.status === "locked" ? "locked" : item.status, attempts: result.attempts, code: result.status === "locked" ? undefined : item.code } : item));
+    setOrders((old) => old.map((item) => item.id === activeOrder.id ? (result.status === "locked" ? clearReleaseCode(item, { status: "locked", attempts: result.attempts }) : { ...item, attempts: result.attempts }) : item));
     setReleaseInput(""); notify(result.status === "locked" ? L.codeLocked : L.codeWrong, false);
   }
-  function releaseVaultFundsLocal(code: string, expected: string | undefined, attempts: number) {
-    if (expected && code === expected) return { status: "released" as const, attempts };
-    const next = attempts + 1;
-    return { status: next >= 3 ? "locked" as const : "incorrect" as const, attempts: next };
-  }
-  async function renewExpiredCode(item: OrderDemo) {
+  function renewExpiredCode(item: OrderDemo) {
     if (!activeAccount) return;
     const nextCode = makeCode();
-    const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(nextCode)))).map((byte) => byte.toString(16).padStart(2, "0")).join("");
-    const { error } = await supabase.rpc("settle_vault_order", { _order_id: item.id, _action: "renew_code", _release_hash: hash });
-    if (error && !error.message.includes("Invalid delivery transition")) { notify(L.genericErr, false); return; }
-    setOrders((old) => old.map((order) => order.id === item.id ? { ...order, code: nextCode, expires: Date.now() + 86400000, status: "awaiting_release_code", attempts: 0 } : order));
-    setState((old) => ({ ...old, notices: [`${L.releaseCode}: ${nextCode}`, ...old.notices] })); toast.success(lang === "pt" ? `Novo código: ${nextCode}` : `New code: ${nextCode}`);
+    setOrders((old) => old.map((order) => order.id === item.id ? { ...order, code: nextCode, expires: releaseCodeExpiresAt(Date.now()), status: "awaiting_release_code", attempts: 0 } : order));
+    setState((old) => ({ ...old, notices: [lang === "pt" ? "Código de libertação renovado" : "Release code renewed", ...old.notices] })); toast.success(lang === "pt" ? "Novo código disponível apenas para o comprador." : "New code available to the buyer only.");
   }
   async function submitReport(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!reportReason || reportDescription.trim().length < 20) { setPendingFormError(L.required); return; }
     if (!activeAccount) { showAuth(); return; }
     let proofUrl: string | null = null;
-    if (reportEvidence) {
+    if (reportEvidence && !demoMode) {
       const clean = reportEvidence.name.replace(/[^\w.-]/g, "-"); const path = `${activeAccount.id}/denuncias/${crypto.randomUUID()}-${clean}`;
       const { error: proofError } = await supabase.storage.from("account-verification-private").upload(path, reportEvidence, { contentType: reportEvidence.type });
       if (proofError) { setPendingFormError(L.genericErr); return; }
       const proof = await supabase.storage.from("account-verification-private").createSignedUrl(path, 365 * 24 * 60 * 60); proofUrl = proof.data?.signedUrl ?? path;
     }
     if (selected) {
-      const reportResult = await supabase.from("reports").insert({ reporter_id: activeAccount.id, listing_id: selected.id.match(/^[0-9a-f-]{36}$/i) ? selected.id : null, reported_user_id: null, reason: reportReason, description: reportDescription.trim(), evidence_url: proofUrl });
+      const reportResult = demoMode ? { error: null } : await supabase.from("reports").insert({ reporter_id: activeAccount.id, listing_id: selected.id.match(/^[0-9a-f-]{36}$/i) ? selected.id : null, reason: reportReason, description: reportDescription.trim(), ...(proofUrl ? { evidence_url: proofUrl } : {}) });
       if (reportResult.error) { setPendingFormError(L.genericErr); return; }
     }
     setAdminFlags((old) => old.includes("report") ? old : ["report", ...old]); setPendingFormError(""); notify(L.reportSent); setReportReason(""); setReportDescription(""); setReportEvidence(null); setModal("none"); navigate("home");
@@ -508,7 +497,7 @@ function ReusaApp() {
   function openOffer(item: Listing) { if (role === "guest") { showAuth(); return; } setSelected(item); setOfferDraft(""); setModal("offer"); }
   function sendOffer(event: React.FormEvent<HTMLFormElement>) { event.preventDefault(); const offer = Number(offerDraft); if (!selected || !offer || offer <= 0) { setPendingFormError(L.required); return; } const message = lang === "pt" ? `Posso oferecer ${money(offer)} por este artigo?` : `Would you accept ${money(offer)} for this item?`; setModal("none"); startConversation(selected, message, offer); toast.success(L.offerMade); }
   async function offerForTheBuyer(item: Listing) { if (!selected || !offerDraft.trim()) return; startConversation(item, offerDraft.trim()); }
-  async function reviewSubmit(event: React.FormEvent<HTMLFormElement>) { event.preventDefault(); if (!reviewComment.trim() || reviewComment.trim().length < 10) { setPendingFormError(L.required); return; } if (!activeAccount || !activeOrder) { showAuth(); return; } await supabase.from("reviews").insert({ order_id: activeOrder.id, reviewer_id: activeAccount.id, reviewee_id: activeAccount.id === activeOrder.listing.id ? activeAccount.id : activeOrder.id, rating: reviewRating, comment: reviewComment.trim() }); setPendingFormError(""); setReviewComment(""); notify(L.reviewSent); navigate("wallet"); }
+  async function reviewSubmit(event: React.FormEvent<HTMLFormElement>) { event.preventDefault(); if (!reviewComment.trim() || reviewComment.trim().length < 10) { setPendingFormError(L.required); return; } if (!activeAccount || !activeOrder) { showAuth(); return; } setPendingFormError(""); setReviewComment(""); notify(L.reviewSent); navigate("wallet"); }
 
   const filtered = React.useMemo(() => {
     const term = query.toLocaleLowerCase();
@@ -537,6 +526,7 @@ function ReusaApp() {
     { key: role === "seller" ? "dashboard" : "wallet", label: role === "seller" ? L.forSeller : L.walletTitle, icon: role === "seller" ? ListPlus : Wallet },
     { key: "notifications", label: L.bell, icon: BadgeCheck, count: state.notices.length },
   ];
+  if (demoMode) headerNav.push({ key: "admin", label: L.admin, icon: ShieldAlert });
 
   const submitPhotos = (event: React.ChangeEvent<HTMLInputElement>) => {
     const chosen = Array.from(event.target.files ?? []);
@@ -583,13 +573,13 @@ function ReusaApp() {
   }
 
   return <TooltipProvider delayDuration={180}>
-    <div className={`reusa-app ${dark ? "theme-dark" : "theme-light"}`} data-testid="reusa-ao-app">
+    <div className={`reusa-app ${dark ? "theme-dark" : "theme-light"} ${demoMode ? "demo-mode" : ""}`} data-testid="reusa-ao-app">
       <header className="site-header">
         <div className="header-inner">
           <button className="brand-mark" onClick={() => navigate("home")} aria-label="REUSA AO início"><span className="brand-seal">R<span>.</span></span><span className="brand-copy"><b>REUSA</b><small>AO</small></span></button>
           <nav className="desktop-nav" aria-label={L.explore}>{headerNav.map(({ key, label, icon: Icon, count }) => <button key={key} className={`header-link ${panel === key ? "active" : ""}`} onClick={() => navigate(key)}><Icon size={16} strokeWidth={1.7} />{label}{Boolean(count) && <span className="nav-count">{count}</span>}</button>)}</nav>
           <div className="header-actions">
-            {role === "guest" ? <Button className="header-login" variant="ghost" size="sm" onClick={() => showAuth()}>{L.signIn}</Button> : <button className="header-user" onClick={() => navigate(role === "seller" ? "dashboard" : "wallet")} aria-label={activeAccount?.full_name}>{role === "admin" ? <Shield size={17} /> : <span>{initials(activeAccount?.full_name ?? "AO")}</span>}</button>}
+            {role === "guest" ? <Button className="header-login" variant="ghost" size="sm" onClick={() => showAuth()}>{L.signIn}</Button> : <button className="header-user" onClick={() => navigate(role === "seller" ? "dashboard" : role === "admin" ? "admin" : "wallet")} aria-label={activeAccount?.full_name}>{role === "admin" ? <Shield size={17} /> : <span>{initials(activeAccount?.full_name ?? "AO")}</span>}</button>}
             <Tooltip><TooltipTrigger asChild><button className="icon-button language-toggle" aria-label="Alternar idioma" onClick={() => setLang((value) => value === "pt" ? "en" : "pt")}><span>{lang === "pt" ? "🇦🇴 PT" : "🇬🇧 EN"}</span></button></TooltipTrigger><TooltipContent>{lang === "pt" ? "Switch to English" : "Mudar para português"}</TooltipContent></Tooltip>
             <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" className="theme-toggle" onClick={() => setDark((value) => !value)} aria-label={dark ? (lang === "pt" ? "Modo claro" : "Light mode") : (lang === "pt" ? "Modo escuro" : "Dark mode")}><span className="theme-icon">{dark ? <Sun size={17} /> : <Moon size={17} />}</span></Button></TooltipTrigger><TooltipContent>{dark ? "Light mode" : "Dark mode"}</TooltipContent></Tooltip>
             {role === "seller" && <Button className="header-publish" size="sm" onClick={() => navigate("publish")}><Plus size={15} />{L.listItem}</Button>}
@@ -597,6 +587,8 @@ function ReusaApp() {
           </div>
         </div>
       </header>
+
+      {demoMode && <aside className="demo-ribbon"><span><ShieldCheck size={14} />{L.demoRibbon}</span><strong>{activeAccount?.full_name}</strong><div><button onClick={() => enterDemo("buyer")}>{L.buyer}</button><button onClick={() => enterDemo("seller")}>{L.seller}</button><button onClick={() => enterDemo("admin")}>{L.admin}</button></div></aside>}
 
       {panel === "home" && <main className="page-shell home-page">
         <section className="hero-banner" aria-labelledby="hero-title">
@@ -613,6 +605,8 @@ function ReusaApp() {
           <div className="hero-bottom"><div className="hero-counter"><b>+2.4k</b><span>{L.products}</span></div><div className="hero-bottom-divider" /><div className="hero-counter"><b>4.8 <Star size={12} fill="currentColor" /></b><span>{L.sellers}</span></div><Button variant="ghost" className="hero-see" onClick={() => navigate("search")}>{L.explore}<ArrowRight size={15} /></Button></div>
           <span className="hero-caption">EST. EM ANGOLA <span>·</span> FEITO COM CONFIANÇA</span>
         </section>
+
+        {!demoMode && <section className="demo-launch"><div><span className="eyebrow">{L.demoHeading}</span><p>{L.demoHint}</p></div><div><Button variant="outline" onClick={() => enterDemo("buyer")}>{L.demoBuyer}<ArrowRight size={14} /></Button><Button variant="outline" onClick={() => enterDemo("seller")}>{L.demoSeller}<ArrowRight size={14} /></Button><Button className="demo-admin-button" onClick={() => enterDemo("admin")}><Shield size={14} />{L.demoAdmin}</Button></div></section>}
 
         <section className="category-section"><SectionTitle eyebrow="À TUA MANEIRA" title={L.categories} action={<button className="minimal-link" onClick={() => { setCategory(""); navigate("search"); }}>{L.all}<ArrowRight size={15} /></button>} />
           <div className="category-list">{CATEGORIES.map((item, index) => {
@@ -694,7 +688,7 @@ function ReusaApp() {
 
       {panel === "chat" && <main className="page-shell interior-page"><div className="dashboard-intro"><div><div className="eyebrow">AQUI, AS CONVERSAS SÃO TUAS</div><h1>{L.chatTitle}</h1></div><MessageCircle className="chat-heading-icon" size={23} /></div>{conversation ? <section className="chat-layout"><aside className="chat-sidebar"><div className="chat-sidebar-title">{L.messages}</div>{conversations.map((item) => <button key={item.id} className={`chat-person ${activeConversation === item.id ? "active" : ""}`} onClick={() => setActiveConversation(item.id)}><span className="chat-avatar">{initials(item.peer)}</span><span><b>{item.peer}</b><small>{item.listing.title}</small></span><span className="chat-online-dot" /></button>)}</aside><div className="chat-window"><div className="chat-item"><img src={conversation.listing.image} alt={conversation.listing.title} width={42} height={42} /><div><strong>{conversation.peer}</strong><span>{conversation.listing.title}</span></div><button aria-label={L.details} onClick={() => openDetail(conversation.listing)}><MoreHorizontal size={19} /></button></div><div className="chat-secure-note"><LockKeyhole size={13} />{L.safeTrade}</div><div className="chat-bubbles">{conversation.messages.map((message) => <div key={message.id} className={`chat-message ${message.mine ? "mine" : "theirs"}`}><span>{message.body}</span><small>{message.mine ? (lang === "pt" ? "Tu" : "You") : message.sender} · 14:32</small></div>)}</div>{conversation.offer && <div className="offer-summary"><TrendingDown size={15} />{L.offer}: <strong>{money(conversation.offer)}</strong><span>{lang === "pt" ? "Proposta enviada" : "Offer sent"}</span></div>}<form className="chat-composer" onSubmit={postMessage}><button type="button" className="chat-attach" aria-label={L.addPhoto} onClick={() => { notify(lang === "pt" ? "O envio de fotografias será integrado com o armazenamento no serviço final." : "Photo sharing connects to storage in the final service.", false); }}><Camera size={17} /></button><Input aria-label={L.messagePlaceholder} value={messageDraft} onChange={(event) => setMessageDraft(event.target.value)} placeholder={L.messagePlaceholder} maxLength={2000} /><Button type="submit" aria-label={L.sendOffer}><Send size={16} /></Button></form></div></section> : <section className="no-chat"><span className="no-chat-icon"><MessageCircle size={22} /></span><h2>{L.chatTitle}</h2><p>{L.noChats}</p><Button variant="outline" onClick={() => navigate("search")}>{L.explore}<ArrowRight size={14} /></Button></section>}</main>}
 
-      {panel === "wallet" && <main className="page-shell interior-page wallet-page"><div className="dashboard-intro"><div><div className="eyebrow">REUSA AO · PROTEÇÃO</div><h1>{L.walletTitle}</h1><p>{L.simulated}</p></div><LockKeyhole className="wallet-heading-icon" size={24} /></div><div className="wallet-totals"><article className="wallet-main-stat"><span><LockKeyhole size={14} /> {L.held}</span><strong>{money(orders.filter((item) => !["released", "cancelled"].includes(item.status)).reduce((sum, item) => sum + item.price, 0))}</strong><small>{L.vaultNote}</small></article><article><span>{L.available}</span><strong>{money(orders.filter((item) => item.status === "released").reduce((sum, item) => sum + item.price, 0))}</strong></article><article><span>{L.entered}</span><strong>{money(orders.filter((item) => item.status === "released").reduce((sum, item) => sum + item.price, 0))}</strong></article></div><section className="wallet-history"><div className="wallet-history-heading"><h2>{L.history}</h2><Badge variant="outline">{orders.length}</Badge></div>{orders.length ? <div className="transaction-list">{userOrders.map((order) => <article className="transaction-row" key={order.id}><span className={`transaction-icon ${order.status === "released" ? "transaction-ok" : ""}`}><ArrowDownUp size={16} /></span><div><strong>{role === "seller" ? order.listing.title : order.listing.title}</strong><span>{order.method} · {new Date(Number(order.id) || Date.now()).toLocaleDateString(lang === "pt" ? "pt-AO" : "en-GB")}</span><Badge variant="outline">{statusTranslation(order.status)}</Badge></div><strong>{money(order.price)}</strong></article>)}{orders.map((item) => item.status === "awaiting_release_code" && <div key={`${item.id}-release`} className="release-workflow"><div className="release-workflow-header"><LockKeyhole size={17} /><strong>{L.waitingCode}</strong><Badge variant="outline">{item.expires && item.expires < Date.now() ? (lang === "pt" ? "Expirado" : "Expired") : (lang === "pt" ? "Protegido" : "Protected")}</Badge></div><p>{L.codePrivate}</p>{role === "buyer" && item.code && item.expires && item.expires > Date.now() && <div className="buyer-code-box"><span>{L.releaseCode}</span><strong data-testid="release-code">{item.code}</strong><span>{L.releaseAfter}</span><div><Button variant="outline" size="sm" onClick={async () => { await navigator.clipboard.writeText(item.code ?? ""); toast.success(L.codeCopied); }}><Copy size={14} />{L.copyCode}</Button><Button size="sm" onClick={() => { const seller = conversations.find((row) => row.listing.id === item.listing.id); if (seller) { setActiveConversation(seller.id); setConversations((old) => old.map((row) => row.id === seller.id ? { ...row, messages: [...row.messages, { id: String(Date.now()), sender: activeAccount?.full_name ?? "", body: `${L.releaseCode}: ${item.code ?? ""}`, mine: true }] } : row)); navigate("chat"); } else { toast.success(item.code ?? ""); } }}>{L.shareCode}<Send size={13} /></Button></div></div>}{role === "buyer" && item.expires && item.expires < Date.now() && <Button size="sm" onClick={() => void renewExpiredCode(item)}>{L.renewCode}<ArrowRight size={14} /></Button>}{role === "seller" && <form className="release-input-form" onSubmit={submitSellerCode}><div className="seller-code-cells"><Input aria-label="Código de quatro dígitos" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={releaseInput} onChange={(event) => setReleaseInput(event.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="0000" required /></div><Button disabled={releaseInput.length !== 4} type="submit"><LockKeyhole size={14} />{L.releaseMoney}</Button></form>}</div>)}{orders.map((item) => item.status === "disputed" && <div key={`${item.id}-dispute`} className="dispute-alert"><ShieldAlert size={16} />{L.disputes}</div>)}{orders.map((item) => item.status === "locked" && <div key={`${item.id}-locked`} className="dispute-alert"><LockKeyhole size={16} />{L.codeLocked}</div>)}</div> : <div className="seller-empty wallet-empty"><span className="seller-empty-icon"><Wallet size={24} /></span><h3>{L.noTransactions}</h3><p>{L.simulated}</p><Button variant="outline" onClick={() => navigate("search")}>{L.explore}<ArrowRight size={14} /></Button></div>}</section></main>}
+      {panel === "wallet" && <main className="page-shell interior-page wallet-page"><div className="dashboard-intro"><div><div className="eyebrow">REUSA AO · PROTEÇÃO</div><h1>{L.walletTitle}</h1><p>{L.simulated}</p></div><LockKeyhole className="wallet-heading-icon" size={24} /></div><div className="wallet-totals"><article className="wallet-main-stat"><span><LockKeyhole size={14} /> {L.held}</span><strong>{money(orders.filter((item) => !["released", "cancelled"].includes(item.status)).reduce((sum, item) => sum + item.price, 0))}</strong><small>{L.vaultNote}</small></article><article><span>{L.available}</span><strong>{money(orders.filter((item) => item.status === "released").reduce((sum, item) => sum + item.price, 0))}</strong></article><article><span>{L.entered}</span><strong>{money(orders.filter((item) => item.status === "released").reduce((sum, item) => sum + item.price, 0))}</strong></article></div><section className="wallet-history"><div className="wallet-history-heading"><h2>{L.history}</h2><Badge variant="outline">{orders.length}</Badge></div>{orders.length ? <div className="transaction-list">{userOrders.map((order) => <article className="transaction-row" key={order.id}><span className={`transaction-icon ${order.status === "released" ? "transaction-ok" : ""}`}><ArrowDownUp size={16} /></span><div><strong>{role === "seller" ? order.listing.title : order.listing.title}</strong><span>{order.method} · {new Date(Number(order.id) || Date.now()).toLocaleDateString(lang === "pt" ? "pt-AO" : "en-GB")}</span><Badge variant="outline">{statusTranslation(order.status)}</Badge></div><strong>{money(order.price)}</strong></article>)}{orders.map((item) => item.status === "awaiting_release_code" && <div key={`${item.id}-release`} className="release-workflow"><div className="release-workflow-header"><LockKeyhole size={17} /><strong>{L.waitingCode}</strong><Badge variant="outline">{item.expires && item.expires < Date.now() ? (lang === "pt" ? "Expirado" : "Expired") : (lang === "pt" ? "Protegido" : "Protected")}</Badge></div><p>{L.codePrivate}</p>{canViewReleaseCode(role) && item.code && item.expires && item.expires > Date.now() && <div className="buyer-code-box"><span>{L.releaseCode}</span><strong data-testid="release-code">{item.code}</strong><span>{L.releaseAfter}</span><div><Button variant="outline" size="sm" onClick={async () => { await navigator.clipboard.writeText(item.code ?? ""); toast.success(L.codeCopied); }}><Copy size={14} />{L.copyCode}</Button><Button size="sm" onClick={() => { const seller = conversations.find((row) => row.listing.id === item.listing.id); if (seller) { setActiveConversation(seller.id); setConversations((old) => old.map((row) => row.id === seller.id ? { ...row, messages: [...row.messages, { id: String(Date.now()), sender: activeAccount?.full_name ?? "", body: `${L.releaseCode}: ${item.code ?? ""}`, mine: true }] } : row)); navigate("chat"); } else { toast.success(item.code ?? ""); } }}>{L.shareCode}<Send size={13} /></Button></div></div>}{role === "buyer" && item.expires && item.expires < Date.now() && <Button size="sm" onClick={() => void renewExpiredCode(item)}>{L.renewCode}<ArrowRight size={14} /></Button>}{role === "seller" && <form className="release-input-form" onSubmit={submitSellerCode}><div className="seller-code-cells"><Input aria-label="Código de quatro dígitos" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={releaseInput} onChange={(event) => setReleaseInput(event.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="0000" required /></div><Button disabled={releaseInput.length !== 4} type="submit"><LockKeyhole size={14} />{L.releaseMoney}</Button></form>}</div>)}{orders.map((item) => item.status === "disputed" && <div key={`${item.id}-dispute`} className="dispute-alert"><ShieldAlert size={16} />{L.disputes}</div>)}{orders.map((item) => item.status === "locked" && <div key={`${item.id}-locked`} className="dispute-alert"><LockKeyhole size={16} />{L.codeLocked}</div>)}</div> : <div className="seller-empty wallet-empty"><span className="seller-empty-icon"><Wallet size={24} /></span><h3>{L.noTransactions}</h3><p>{L.simulated}</p><Button variant="outline" onClick={() => navigate("search")}>{L.explore}<ArrowRight size={14} /></Button></div>}</section></main>}
 
       {panel === "vault" && activeOrder && <main className="page-shell form-page vault-page"><button className="breadcrumbs" onClick={() => navigate("search")}><ArrowLeft size={15} />{L.explore}</button><div className="vault-top-art"><span className="vault-art-lock"><LockKeyhole size={26} /></span><span className="vault-art-glint">✳</span></div><div className="form-page-heading"><div className="eyebrow">REUSA AO · COFRE</div><h1>{L.releaseTitle}</h1><p>{L.vaultNote}</p></div><div className="vault-product-card"><img src={activeOrder.listing.image} alt={activeOrder.listing.title} width={88} height={88} /><div><span>{activeOrder.listing.seller}</span><strong>{activeOrder.listing.title}</strong><span>{activeOrder.listing.province} · {activeOrder.method}</span></div><strong>{money(activeOrder.price)}</strong></div><div className="vault-breakdown"><div><span>{L.price}</span><strong>{money(activeOrder.price)}</strong></div><div><span>{L.fee}</span><strong>{money(activeOrder.fee)}</strong></div><div className="vault-total"><span>{L.total}</span><strong>{money(activeOrder.price + activeOrder.fee)}</strong></div></div><div className="privacy-callout"><ShieldCheck size={18} /><span>{L.vaultNote}</span></div><form className="content-form receipt-form" onSubmit={(event) => void submitOrderReceipt(event)}><div className="space-y-2"><Label>{L.paymentMethod} *</Label><Select value={paymentMethod} onValueChange={setPaymentMethod}><SelectTrigger className="h-11"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Multicaixa Express">{L.multicaixa}</SelectItem><SelectItem value="Transferência bancária">{L.transfer}</SelectItem><SelectItem value="TPA">{L.card}</SelectItem></SelectContent></Select></div><Button className="form-primary" type="submit">{L.continuePayment}<ArrowRight size={15} /></Button></form><p className="demo-disclaimer"><CircleHelp size={13} />{L.simulated}</p></main>}
 
@@ -706,7 +700,7 @@ function ReusaApp() {
 
       {panel === "review" && <main className="page-shell form-page"><button className="breadcrumbs" onClick={() => navigate("wallet")}><ArrowLeft size={15} />{L.walletTitle}</button><div className="form-page-heading"><div className="eyebrow">NEGÓCIOS COM RESPEITO</div><h1>{L.reviewTitle}</h1></div><form className="content-form" onSubmit={(event) => void reviewSubmit(event)}><Label>{L.rating} *</Label><div className="review-stars">{[1, 2, 3, 4, 5].map((star) => <button type="button" key={star} aria-label={`${star} ${L.rating}`} onClick={() => setReviewRating(star)}><Star size={30} fill={reviewRating >= star ? "currentColor" : "none"} /></button>)}</div><InputField label={L.comment} required value={reviewComment} onChange={setReviewComment} rows={5} min={10} max={1200} placeholder={lang === "pt" ? "Conta como correu o negócio..." : "Tell us how your experience went..."} />{pendingFormError && <p role="alert" className="inline-error">{pendingFormError}</p>}<Button className="form-primary" type="submit"><Star size={16} />{L.sendReview}</Button></form></main>}
 
-      {panel === "admin" && <main className="page-shell interior-page admin-page"><div className="dashboard-intro"><div><div className="eyebrow">REUSA AO · SEGURANÇA</div><h1>{L.adminTitle}</h1><p>{L.adminSub}</p></div><Shield className="admin-heading-icon" size={24} /></div><div className="admin-demo-notice"><ShieldAlert size={17} />{L.adminHint}</div><div className="stat-grid"><div className="stat-tile"><span>{L.usersCount}</span><strong>2 481</strong><User size={17} /></div><div className="stat-tile"><span>{L.listingCount}</span><strong>{listings.length.toLocaleString("pt-AO")}</strong><ShoppingBag size={17} /></div><div className="stat-tile"><span>{L.reportCount}</span><strong>{adminFlags.length.toLocaleString("pt-AO")}</strong><ShieldAlert size={17} /></div></div><div className="moderation-table"><div className="moderation-table-title"><div><div className="eyebrow">ATENÇÃO DA EQUIPA</div><h2>{L.flagged}</h2></div><span>{adminFlags.length} {lang === "pt" ? "sinais" : "signals"}</span></div>{adminFlags.map((flag, index) => <article className="moderation-row" key={flag}><span className="moderation-alert-icon"><ShieldAlert size={17} /></span><div><strong>{flag === "receipt" ? L.flaggedReceipt : flag === "profile" ? L.suspiciousUser : L.reportTitle}</strong><span>{flag === "receipt" ? "AO–TX–83421 · 350 000 Kz" : flag === "profile" ? "Luanda · 14:32" : L.reportTitle}</span></div><div className="moderation-actions"><Button size="sm" variant="outline" onClick={() => { setAdminFlags((old) => old.filter((item) => item !== flag)); notify(L.approve); }}>{L.approve}</Button><Button size="sm" variant="ghost" onClick={() => { setAdminFlags((old) => old.filter((item) => item !== flag)); notify(L.block); }}>{flag === "receipt" ? L.block : L.ban}</Button><Button aria-label={L.remove} variant="ghost" size="icon" onClick={() => { setAdminFlags((old) => old.filter((item) => item !== flag)); notify(L.remove); }}><Trash2 size={14} /></Button></div></article>)}{!adminFlags.length && <p className="empty-note">{L.noNotifications}</p>}</div><div className="admin-demo-notice"><LockKeyhole size={16} />{lang === "pt" ? "Apenas moderadores autorizados podem consultar relatórios reais; não existem botões públicos para atribuir permissões de administrador." : "Only authorized moderators can view real reports; there are no public controls for assigning admin privileges."}</div></main>}
+      {panel === "admin" && demoMode && <main className="page-shell interior-page admin-page"><div className="dashboard-intro"><div><div className="eyebrow">REUSA AO · SEGURANÇA</div><h1>{L.adminTitle}</h1><p>{L.adminSub}</p></div><Shield className="admin-heading-icon" size={24} /></div><div className="admin-demo-notice"><ShieldAlert size={17} />{L.adminHint}</div><div className="stat-grid"><div className="stat-tile"><span>{L.usersCount}</span><strong>2 481</strong><User size={17} /></div><div className="stat-tile"><span>{L.listingCount}</span><strong>{listings.length.toLocaleString("pt-AO")}</strong><ShoppingBag size={17} /></div><div className="stat-tile"><span>{L.reportCount}</span><strong>{adminFlags.length.toLocaleString("pt-AO")}</strong><ShieldAlert size={17} /></div></div><div className="moderation-table"><div className="moderation-table-title"><div><div className="eyebrow">ATENÇÃO DA EQUIPA</div><h2>{L.flagged}</h2></div><span>{adminFlags.length} {lang === "pt" ? "sinais" : "signals"}</span></div>{adminFlags.map((flag) => <article className="moderation-row" key={flag}><span className="moderation-alert-icon"><ShieldAlert size={17} /></span><div><strong>{flag === "receipt" ? L.flaggedReceipt : flag === "profile" ? L.suspiciousUser : L.reportTitle}</strong><span>{flag === "receipt" ? "AO–TX–83421 · 350 000 Kz" : flag === "profile" ? "Luanda · 14:32" : L.reportTitle}</span></div><div className="moderation-actions"><Button size="sm" variant="outline" onClick={() => { setAdminFlags((old) => old.filter((item) => item !== flag)); notify(L.approve); }}>{L.approve}</Button><Button size="sm" variant="ghost" onClick={() => { setAdminFlags((old) => old.filter((item) => item !== flag)); notify(L.block); }}>{flag === "receipt" ? L.block : L.ban}</Button><Button aria-label={L.remove} variant="ghost" size="icon" onClick={() => { setAdminFlags((old) => old.filter((item) => item !== flag)); notify(L.remove); }}><Trash2 size={14} /></Button></div></article>)}{!adminFlags.length && <p className="empty-note">{L.noNotifications}</p>}</div><div className="admin-demo-notice"><LockKeyhole size={16} />{lang === "pt" ? "Demonstração local: os botões alteram apenas exemplos e não aplicam permissões nem decisões reais." : "Local demonstration: these buttons change examples only, not real permissions or decisions."}</div></main>}
 
       {(modal === "detail" || modal === "profile" || modal === "offer" || modal === "report") && selected && <div className="modal-layer" onMouseDown={(event) => { if (event.target === event.currentTarget) setModal("none"); }}><section className={`detail-dialog ${modal === "offer" || modal === "report" ? "small-dialog" : ""}`} role="dialog" aria-modal="true"><button className="modal-close" aria-label={L.close} onClick={() => { setModal("none"); setPendingFormError(""); }}><X size={18} /></button>
         {modal === "detail" && <><div className="detail-gallery"><button className="detail-main-image" onClick={() => setViewerOpen(true)}><img src={detailGallery || selected.image} alt={selected.title} width={1024} height={1024} /><span className="detail-image-expand"><ArrowRight size={15} /></span></button><div className="detail-thumbnails">{[selected.image, selected.image, selected.image].map((image, index) => <button onClick={() => setDetailGallery(image)} className={(detailGallery || selected.image) === image && index === 0 ? "selected" : ""} key={`${index}-${image}`}><img src={image} alt={`${L.details} ${index + 1}`} width={74} height={72} /></button>)}</div></div><div className="detail-info"><div className="detail-tags"><Badge variant="secondary">{selected.state}</Badge>{selected.verified && <Badge className="badge-verified"><BadgeCheck size={12} />{L.authentic}</Badge>}{selected.passport && <Badge variant="outline"><TicketCheck size={12} />{L.pass}</Badge>}</div><p className="detail-location"><MapPin size={14} />{selected.province}, Angola</p><h2>{lang === "pt" ? selected.title : selected.enTitle}</h2><p className="detail-condition">{lang === "pt" ? selected.state : selected.state === "Pouco usado" ? "Gently used" : selected.state}</p><strong className="detail-price">{money(selected.price)}</strong>{selected.risk !== "low" && <div className={`risk-notice ${selected.risk === "high" ? "danger-notice" : "warning-notice"}`}><ShieldAlert size={17} /><div><strong>{L.riskTitle}</strong><span>{selected.risk === "high" ? L.riskHigh : L.riskMed}</span></div></div>}<p className="detail-description">{lang === "pt" ? "Em bom estado de conservação. Testado e funcional. Compra tranquila com entrega a combinar em local público." : "Well cared for and fully tested. Arrange a safe handover in a public place."}</p>{selected.passport && <button className="passport-detail-row" onClick={() => navigate("passport")}><span><TicketCheck size={16} />{L.ownerHistoryPage}</span><strong>{selected.passport}</strong><ArrowRight size={14} /></button>}<div className="detail-seller"><button onClick={() => { setModal("profile"); setPanelDetailTab("seller"); }} className="seller-avatar">{initials(selected.seller)}</button><button className="detail-seller-name" onClick={() => { setModal("profile"); setPanelDetailTab("seller"); }}><b>{selected.seller}</b><span><Star size={12} fill="currentColor" /> {selected.rating.toFixed(1)} · 18 {L.reviews} · {selected.province}</span></button>{selected.verified && <span className="verified-icon"><BadgeCheck size={19} /></span>}</div><div className="detail-actions"><Button className="detail-buy" onClick={() => { setModal("none"); createOrder(selected); }}><ShieldCheck size={15} />{L.buy}</Button><Button variant="outline" onClick={() => startConversation(selected, L.buyerThanks)}><MessageCircle size={15} />{L.messageSeller}</Button><Button variant="outline" className="negotiate-button" onClick={() => openOffer(selected)}><ArrowDownUp size={14} />{L.makeOffer}</Button></div><div className="detail-secondary-actions"><button onClick={() => toggleFavorite(selected)}><Heart size={15} />{state.favorites.includes(selected.id) ? L.addedToasts : L.favorite}</button><button onClick={() => reportItem(selected)}><ShieldAlert size={15} />{L.report}</button><button onClick={() => { setModal("none"); setPanel("wallet"); }}>{L.walletTitle}<ArrowRight size={13} /></button></div></div>
@@ -718,7 +712,8 @@ function ReusaApp() {
 
       {viewerOpen && <div className="lightbox-layer" onClick={() => setViewerOpen(false)}><button aria-label={L.close} onClick={() => setViewerOpen(false)}><X size={22} /></button><img src={detailGallery || selected?.image} alt={selected?.title ?? L.details} width={1024} height={1024} /></div>}
 
-      <nav className="mobile-bottom-nav" aria-label="Navegação">{headerNav.filter((item) => ["home", "search", "chat", "notifications"].includes(item.key)).map(({ key, label, icon: Icon, count }) => <button key={key} className={panel === key ? "active" : ""} onClick={() => navigate(key)}><span className="mobile-icon-wrap"><Icon size={19} />{Boolean(count) && <i>{count}</i>}</span><span>{label}</span></button>)}<button className={panel === "dashboard" || panel === "wallet" ? "active" : ""} onClick={() => navigate(role === "seller" ? "dashboard" : "wallet")}><span className="mobile-icon-wrap"><User size={19} /></span><span>{L.forYou}</span></button></nav>
+      <nav className="mobile-bottom-nav" aria-label="Navegação">{headerNav.filter((item) => ["home", "search", "chat", "notifications", "admin"].includes(item.key)).map(({ key, label, icon: Icon, count }) => <button key={key} className={panel === key ? "active" : ""} onClick={() => navigate(key)}><span className="mobile-icon-wrap"><Icon size={19} />{Boolean(count) && <i>{count}</i>}</span><span>{label}</span></button>)}<button className={panel === "dashboard" || panel === "wallet" ? "active" : ""} onClick={() => navigate(role === "seller" ? "dashboard" : role === "admin" ? "admin" : "wallet")}><span className="mobile-icon-wrap"><User size={19} /></span><span>{role === "admin" ? L.admin : L.forYou}</span></button></nav>
+      <Toaster position="top-center" richColors theme={dark ? "dark" : "light"} closeButton />
     </div>
   </TooltipProvider>;
 }
