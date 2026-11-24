@@ -812,7 +812,7 @@
   .orbit-inner { width: 85px; }
   .passport-big-mark { width: 45px; height: 45px; }
   .passport-big-mark svg { width: 25px; }
-  .passport-sample { width: 111px; padding: 7px; transform: translate(12px, -67%); }
+  .passport-sample { width: 111px; padding: 7px; transform: translate(-5px, -67%); }
   .passport-sample strong { font-size: 10px; }
   .passport-sample-top, .passport-sample > span { font-size: 6px; }
   .passport-spark-one { left: 0; font-size: 14px; }

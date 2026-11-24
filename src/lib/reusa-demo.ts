@@ -10,6 +10,7 @@ export type Listing = {
   price: number;
   category: string;
   province: string;
+  municipality?: string;
   state: string;
   image: string;
   seller: string;
