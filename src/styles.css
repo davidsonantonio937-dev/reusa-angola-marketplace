@@ -790,7 +790,7 @@
   .market-story-icon { flex-basis: 32px; width: 32px; height: 32px; }
   .market-story-band > div:nth-child(2) strong { font-size: 9px; }
   .market-story-band > div:nth-child(2) span { max-width: 190px; font-size: 8px; }
-  .market-story-link { max-width: 95px; margin-left: auto; padding: 2px; font-size: 8px; text-align: right; }
+  .market-story-link { max-width: 95px; min-width: 0; margin-left: auto; padding: 2px; font-size: 8px; text-align: right; white-space: normal; line-height: 1.35; }
   .listing-grid, .search-results { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px 11px; }
   .listing-photo { aspect-ratio: 1.05; }
   .listing-photo img { object-position: center; }

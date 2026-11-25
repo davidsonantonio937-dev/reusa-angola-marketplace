@@ -134,18 +134,18 @@ const screenTranslations = {
     categoriesEyebrow: "À TUA MANEIRA", selectionEyebrow: "A NOSSA SELEÇÃO", selectionDescription: "Boas escolhas de quem já confia na comunidade.",
     passportEyebrow: "MAIS TRANSPARÊNCIA", nearbyEyebrow: "EM TODO O PAÍS", sellEyebrow: "PARA TI, QUE TENS ALGO BOM", sellSignature: "DO TEU LADO. SEMPRE.",
     footerPassport: "Passaporte", footerSafety: "Segurança", footerSignature: "ANGOLA, AQUI ESTAMOS.", searchEyebrow: "FEITO PARA ENCONTRAR",
-    authCommunity: "A TUA COMUNIDADE", authArtSignature: "Angola, com carinho.", authBrand: "FEITO EM ANGOLA", authFooter: "A plataforma de segunda mão feita para Angola · REUSA AO",
+    authCommunity: "A TUA COMUNIDADE", authArtSignature: "Angola, com carinho.", authBrand: "FEITO EM ANGOLA", authFooter: "A plataforma de segunda mão feita para Angola · REUSA AO", viewPassportLink: "Ver passaporte",
     nearbyNote: "Luanda · Benguela · Huíla · Huambo", trustSteps: "DEGRAUS DE CONFIANÇA", teamFocus: "ATENÇÃO DA EQUIPA", today: "Hoje", productVerified: "PRODUTO VERIFICADO",
-    sellerMonths: "1 ano", home: "Início", phones: "Telemóveis", computers: "Computadores", games: "PlayStation", bikes: "Mota", audio: "TV e Áudio", clothing: "Roupa", homeGoods: "Casa", new: "Novo", veryUsed: "Muito usado",
+    sellerMonths: "1 ano", home: "Início", phones: "Telemóveis", computers: "Computadores", games: "PlayStation", bikes: "Mota", audio: "TV e Áudio", clothing: "Roupa", homeGoods: "Casa", veryUsed: "Muito usado",
   },
   en: {
     heroEdition: "MADE WITH LOVE IN ANGOLA", heroCaption: "BASED IN ANGOLA · BUILT ON TRUST",
     categoriesEyebrow: "FIND YOUR KIND OF GOOD", selectionEyebrow: "THE COMMUNITY'S PICKS", selectionDescription: "Good finds from sellers our community trusts.",
     passportEyebrow: "MORE TRANSPARENCY", nearbyEyebrow: "ACROSS ANGOLA", sellEyebrow: "HAVE SOMETHING GOOD?", sellSignature: "ALWAYS ON YOUR SIDE.",
     footerPassport: "Passport", footerSafety: "Safety", footerSignature: "HERE FOR ANGOLA.", searchEyebrow: "MADE FOR THE FIND",
-    authCommunity: "YOUR COMMUNITY", authArtSignature: "Made with love in Angola.", authBrand: "MADE IN ANGOLA", authFooter: "Angola's second-hand marketplace · REUSA AO",
+    authCommunity: "YOUR COMMUNITY", authArtSignature: "Made with love in Angola.", authBrand: "MADE IN ANGOLA", authFooter: "Angola's second-hand marketplace · REUSA AO", viewPassportLink: "View passport",
     nearbyNote: "Luanda · Benguela · Huíla · Huambo", trustSteps: "TRUST MILESTONES", teamFocus: "TEAM REVIEW", today: "Today", productVerified: "PRODUCT VERIFIED",
-    sellerMonths: "1 year", home: "Home", phones: "Phones", computers: "Computers", games: "PlayStation", bikes: "Motorbikes", audio: "TV & Audio", clothing: "Clothing", homeGoods: "Home", new: "New", veryUsed: "Heavily used",
+    sellerMonths: "1 year", home: "Home", phones: "Phones", computers: "Computers", games: "PlayStation", bikes: "Motorbikes", audio: "TV & Audio", clothing: "Clothing", homeGoods: "Home", veryUsed: "Heavily used",
   },
 } as const;
 
@@ -281,7 +281,13 @@ function ReusaApp() {
   }, []);
 
   React.useEffect(() => {
-    if (hydrated) document.documentElement.lang = lang === "pt" ? "pt-AO" : "en";
+    if (!hydrated) return;
+    const english = lang === "en";
+    document.documentElement.lang = english ? "en" : "pt-AO";
+    document.title = english ? "REUSA AO — Buy and sell in Angola" : "REUSA AO — Compra e venda com confiança";
+    document.querySelector('meta[name="description"]')?.setAttribute("content", english ? "Shop used products, browse trusted sellers, and trade more safely across Angola." : "Compra e venda de produtos em segunda mão em Angola, com vendedores avaliados e ferramentas de segurança.");
+    document.querySelector('meta[property="og:title"]')?.setAttribute("content", document.title);
+    document.querySelector('meta[property="og:description"]')?.setAttribute("content", english ? "Pre-loved products, trusted sellers, and safer ways to make a deal in Angola." : "Produtos em segunda mão, anúncios de vendedores avaliados e ferramentas para negociar com mais confiança.");
   }, [lang, hydrated]);
   React.useEffect(() => {
     if (!hydrated) return;
@@ -642,7 +648,7 @@ function ReusaApp() {
           })}</div>
         </section>
 
-        <section className="market-story-band"><div className="market-story-icon"><ShieldCheck size={21} /></div><div><strong>{L.safeTrade}</strong><span>{lang === "pt" ? "Cada anúncio é analisado. Cada transação é protegida." : "Every listing is reviewed. Every transaction is protected."}</span></div><Button variant="link" onClick={() => navigate("passport")} className="market-story-link">{L.passportTitle}<ArrowRight size={15} /></Button></section>
+        <section className="market-story-band"><div className="market-story-icon"><ShieldCheck size={21} /></div><div><strong>{L.safeTrade}</strong><span>{lang === "pt" ? "Cada anúncio é analisado. Cada transação é protegida." : "Every listing is reviewed. Every transaction is protected."}</span></div><Button variant="link" onClick={() => navigate("passport")} className="market-story-link">{L.viewPassportLink}<ArrowRight size={15} /></Button></section>
 
         <section className="product-section"><SectionTitle eyebrow={L.selectionEyebrow} title={L.picks} note={L.selectionDescription} action={<button className="minimal-link" onClick={() => navigate("search")}>{L.all}<ArrowRight size={15} /></button>} /><div className="listing-grid">{listings.filter((item) => item.verified).slice(0, 4).map((item, index) => <ListingCard key={item.id} item={item} index={index} />)}</div></section>
         <section className="passport-editorial"><div className="passport-copy"><span className="editorial-kicker"><TicketCheck size={14} /> {L.passportEyebrow}</span><h2>{L.passportTitle}</h2><p>{L.passportExplain}</p><button className="editorial-link" onClick={() => navigate("passport")}>{lang === "pt" ? "Descobre os passaportes" : "Explore product passports"}<ArrowRight size={16} /></button></div><div className="passport-visual"><div className="passport-orbit orbit-outer" /><div className="passport-orbit orbit-inner" /><div className="passport-big-mark"><TicketCheck size={33} strokeWidth={1.3} /></div><div className="passport-sample"><div className="passport-sample-top"><span>REUSA AO</span><BadgeCheck size={14} /></div><strong>AO–13–8842</strong><span>{L.productVerified}</span></div><div className="passport-spark passport-spark-one">✳</div><div className="passport-spark passport-spark-two">✦</div></div></section>
