@@ -31,6 +31,13 @@ export const SEED_LISTINGS: Listing[] = [
   { id: "sofa", title: "Sofá de 3 lugares", enTitle: "Three-seat sofa", price: 210000, category: "Casa", province: "Huíla", state: "Pouco usado", image: headphones, seller: "Pedro Joaquim", rating: 4.6, passport: "", verified: true, views: 394, messages: 8, risk: "low" },
   { id: "motorcycle", title: "Moto 150 cc • revisada", enTitle: "150 cc motorcycle • serviced", price: 1450000, category: "Mota", province: "Benguela", state: "Usado", image: laptop, seller: "Oficina Sul", rating: 4.8, passport: "AO-MOTO-2201", verified: true, views: 734, messages: 18, risk: "medium" },
   { id: "camera", title: "Câmara digital compacta", enTitle: "Compact digital camera", price: 185000, category: "Eletrónica", province: "Luanda", state: "Pouco usado", image: consoleImage, seller: "Rosa Tavares", rating: 4.9, passport: "AO-CAMERA-5104", verified: true, views: 401, messages: 13, risk: "low" },
+  { id: "jacket", title: "Casaco de ganga • tamanho M", enTitle: "Denim jacket • size M", price: 18000, category: "Roupa", province: "Luanda", state: "Pouco usado", image: headphones, seller: "Luísa Neto", rating: 4.7, passport: "", verified: true, views: 188, messages: 5, risk: "low" },
+  { id: "sneakers", title: "Ténis desportivos • nº 42", enTitle: "Sports sneakers • size 42", price: 25000, category: "Roupa", province: "Huambo", state: "Como novo", image: consoleImage, seller: "Edson Ferreira", rating: 4.6, passport: "", verified: true, views: 142, messages: 3, risk: "low" },
+  { id: "tv-43", title: "Smart TV 43 polegadas", enTitle: "43-inch Smart TV", price: 240000, category: "TV e Áudio", province: "Benguela", state: "Pouco usado", image: laptop, seller: "Rita Sebastião", rating: 4.8, passport: "AO-TV-3310", verified: true, views: 511, messages: 11, risk: "low" },
+  { id: "ps4-games", title: "Pack de jogos PlayStation", enTitle: "PlayStation games bundle", price: 60000, category: "PlayStation", province: "Huíla", state: "Usado", image: consoleImage, seller: "Nelson Dias", rating: 4.4, passport: "", verified: false, views: 97, messages: 2, risk: "low" },
+  { id: "desktop", title: "Computador de secretária • i5", enTitle: "Desktop computer • i5", price: 280000, category: "Computadores", province: "Luanda", state: "Usado", image: laptop, seller: "Tech Kilamba", rating: 4.6, passport: "", verified: true, views: 266, messages: 6, risk: "low" },
+  { id: "scooter", title: "Scooter 125 cc", enTitle: "125 cc scooter", price: 980000, category: "Mota", province: "Luanda", state: "Pouco usado", image: laptop, seller: "Moto Talatona", rating: 4.5, passport: "AO-MOTO-4108", verified: true, views: 320, messages: 9, risk: "low" },
+  { id: "table", title: "Mesa de jantar com 4 cadeiras", enTitle: "Dining table with 4 chairs", price: 195000, category: "Casa", province: "Luanda", state: "Usado", image: headphones, seller: "Fátima Costa", rating: 4.7, passport: "", verified: true, views: 205, messages: 4, risk: "low" },
 ];
 
 export const CATEGORIES = [
@@ -41,6 +48,7 @@ export const CATEGORIES = [
   { name: "TV e Áudio", icon: "tv", color: "purple" },
   { name: "Roupa", icon: "shirt", color: "yellow" },
   { name: "Casa", icon: "sofa", color: "blue" },
+  { name: "Eletrónica", icon: "camera", color: "cyan" },
 ];
 
 export const ANGOLA_PROVINCES = ["Luanda", "Benguela", "Huíla", "Huambo", "Cabinda", "Namibe", "Bié", "Uíge", "Cuanza Sul", "Cuanza Norte", "Malanje", "Moxico", "Lunda Norte", "Lunda Sul", "Cunene", "Zaire", "Bengo", "Cuando Cubango"];

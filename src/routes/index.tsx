@@ -317,6 +317,7 @@ function ReusaApp() {
     if (name === "TV e Áudio") return labels.audio;
     if (name === "Roupa") return labels.clothing;
     if (name === "Casa") return labels.homeGoods;
+    if (name === "Eletrónica") return lang === "pt" ? "Eletrónica" : "Electronics";
     return name;
   };
   const activeOrder = orders.find((order) => order.id === orderId) ?? orders[0] ?? null;
@@ -642,9 +643,9 @@ function ReusaApp() {
 
         <section className="category-section"><SectionTitle eyebrow={L.categoriesEyebrow} title={L.categories} action={<button className="minimal-link" onClick={() => { setCategory(""); navigate("search"); }}>{L.all}<ArrowRight size={15} /></button>} />
           <div className="category-list">{CATEGORIES.map((item, index) => {
-            const icons: Record<string, React.ElementType> = { smartphone: Smartphone, laptop: Laptop, gamepad: Gamepad2, bike: Bike, tv: Tv, shirt: ShoppingBag, sofa: Home };
+            const icons: Record<string, React.ElementType> = { smartphone: Smartphone, laptop: Laptop, gamepad: Gamepad2, bike: Bike, tv: Tv, shirt: ShoppingBag, sofa: Home, camera: Tv };
             const Icon = icons[item.icon] ?? ShoppingBag;
-            return <button key={item.name} className={`category-link category-swatch-${item.color}`} onClick={() => { setCategory(item.name); navigate("search"); }}><span className={`category-round category-tone-${index % 7}`}><Icon size={23} strokeWidth={1.65} /></span><span>{categoryLabel(item.name)}</span></button>;
+            return <button key={item.name} className={`category-link category-swatch-${item.color}`} onClick={() => { setCategory(item.name); setProvince(""); setCondition(""); setMinPrice(0); setMaxPrice(0); setVerifiedOnly(false); setPassportOnly(false); setQuery(""); navigate("search"); }}><span className={`category-round category-tone-${index % 7}`}><Icon size={23} strokeWidth={1.65} /></span><span>{categoryLabel(item.name)}</span></button>;
           })}</div>
         </section>
 
