@@ -192,6 +192,7 @@ function ReusaApp() {
   const [activeAccount, setActiveAccount] = React.useState<{ id: string; full_name: string; email: string; account_type: Role } | null>(null);
   const [state, setState] = React.useState<StoreState>(getSeedStore);
   const [listings, setListings] = React.useState<Listing[]>(SEED_LISTINGS);
+  const [pausedIds, setPausedIds] = React.useState<string[]>([]);
   const [query, setQuery] = React.useState("");
   const [category, setCategory] = React.useState("");
   const [province, setProvince] = React.useState("");
@@ -357,7 +358,7 @@ function ReusaApp() {
     setPanel(next); setModal("none"); setPendingFormError("");
   }
   function enterDemo(nextRole: "buyer" | "seller" | "admin") {
-    const demoName = nextRole === "buyer" ? "Davi Apresentação" : nextRole === "seller" ? "Lurdes Vendas" : "Moderação Demo";
+    const demoName = nextRole === "buyer" ? "Davi Apresentação" : nextRole === "seller" ? "Ana Manuel" : "Moderação Demo";
     setDemoMode(true);
     setRole(nextRole);
     setActiveAccount({ id: `demo-${nextRole}`, full_name: demoName, email: `${nextRole}@demo.reusa.ao`, account_type: nextRole });
@@ -565,7 +566,7 @@ function ReusaApp() {
 
   const filtered = React.useMemo(() => {
     const term = query.toLocaleLowerCase();
-    const found = listings.filter((item) => {
+    const found = listings.filter((item) => !pausedIds.includes(item.id)).filter((item) => {
       const title = lang === "pt" ? item.title : item.enTitle;
       return (!term || `${title} ${item.category} ${item.province} ${item.seller}`.toLocaleLowerCase().includes(term))
         && (!category || item.category === category)
@@ -577,7 +578,7 @@ function ReusaApp() {
         && (!passportOnly || Boolean(item.passport));
     });
     return sortPrice ? [...found].sort((a, b) => a.price - b.price) : found;
-  }, [listings, query, category, province, condition, maxPrice, minPrice, verifiedOnly, passportOnly, sortPrice, lang]);
+  }, [listings, pausedIds, query, category, province, condition, maxPrice, minPrice, verifiedOnly, passportOnly, sortPrice, lang]);
   const favorites = listings.filter((item) => state.favorites.includes(item.id));
   const userListings = activeAccount ? listings.filter((item) => item.seller === activeAccount.full_name || state.ownListings.some((ownListing) => ownListing.id === item.id)) : [];
   const userOrders = activeAccount ? orders.filter((item) => role === "seller" ? item.status === "awaiting_release_code" || item.status === "held_in_vault" || item.status === "released" : true) : orders;
@@ -738,7 +739,7 @@ function ReusaApp() {
         <div className="seller-seal-line"><div className="seal-medal"><ShieldCheck size={20} /><div><strong>{L.levels}</strong><span>{L.silverRule}</span></div></div><button onClick={() => navigate("passport")}>{L.startPassport}<ArrowRight size={15} /></button></div>
         <div className="dashboard-section"><SectionTitle title={L.myListings} action={<Button size="sm" variant="outline" onClick={() => navigate("publish")}><Plus size={14} />{L.publishNew}</Button>} />
           <div className="dashboard-tabs">{[["live", L.live], ["sold", L.sold], ["paused", L.paused]].map(([value, label]) => <button key={value} onClick={() => setTabFilter(value ?? "live")} className={tabFilter === value ? "active" : ""}>{label}<span>{value === "live" ? userListings.length || SEED_LISTINGS.filter((item) => item.verified).length : value === "sold" ? orders.filter((item) => item.status === "released").length : "0"}</span></button>)}</div>
-          {userListings.length > 0 ? <div className="listing-grid">{userListings.map((item, index) => <ListingCard key={item.id} item={item} index={index} />)}</div> : <div className="seller-empty"><div className="seller-empty-icon"><Package size={24} /></div><h3>{lang === "pt" ? "A tua montra está à espera." : "Your shop is waiting."}</h3><p>{lang === "pt" ? "Publica o primeiro anúncio e dá outra vida ao que já não usas." : "Publish your first listing and give unused items a second life."}</p><Button className="form-primary" onClick={() => navigate("publish")}><Plus size={16} />{L.publishNew}</Button></div>}</div>
+          {userListings.length > 0 ? <div className="listing-grid">{userListings.map((item, index) => <div key={item.id} className="own-listing"><ListingCard item={item} index={index} /><div className="own-listing-actions"><Badge variant="outline">{pausedIds.includes(item.id) ? (lang === "pt" ? "Pausado" : "Paused") : (lang === "pt" ? "À venda" : "For sale")}</Badge><Button size="sm" variant="outline" onClick={() => { const title = window.prompt(lang === "pt" ? "Novo título (mínimo 10 caracteres)" : "New title (min 10 characters)", item.title); if (title === null) return; const price = Number(window.prompt(lang === "pt" ? "Novo preço em Kz" : "New price in Kz", String(item.price))); if (title.trim().length < 10 || !(price > 0)) { toast.error(L.titleShort); return; } setListings((old) => old.map((row) => row.id === item.id ? { ...row, title: title.trim(), enTitle: title.trim(), price, risk: evaluateListingPrice(price) } : row)); toast.success(lang === "pt" ? "Anúncio atualizado." : "Listing updated."); }}>{lang === "pt" ? "Editar" : "Edit"}</Button><Button size="sm" variant="outline" onClick={() => { const paused = pausedIds.includes(item.id); setPausedIds((old) => paused ? old.filter((id) => id !== item.id) : [...old, item.id]); toast.success(paused ? (lang === "pt" ? "Anúncio reativado e visível na pesquisa." : "Listing reactivated.") : (lang === "pt" ? "Anúncio pausado; já não aparece na pesquisa." : "Listing paused; hidden from search.")); }}>{pausedIds.includes(item.id) ? (lang === "pt" ? "Reativar" : "Reactivate") : (lang === "pt" ? "Pausar" : "Pause")}</Button><Button size="sm" variant="destructive" onClick={() => { if (!window.confirm(lang === "pt" ? "Eliminar este anúncio? O histórico do Passaporte mantém-se." : "Delete this listing? Passport history is kept.")) return; setListings((old) => old.filter((row) => row.id !== item.id)); setState((old) => ({ ...old, ownListings: old.ownListings.filter((row) => row.id !== item.id) })); toast.success(lang === "pt" ? "Anúncio eliminado." : "Listing deleted."); }}>{lang === "pt" ? "Eliminar" : "Delete"}</Button></div></div>)}</div> : <div className="seller-empty"><div className="seller-empty-icon"><Package size={24} /></div><h3>{lang === "pt" ? "A tua montra está à espera." : "Your shop is waiting."}</h3><p>{lang === "pt" ? "Publica o primeiro anúncio e dá outra vida ao que já não usas." : "Publish your first listing and give unused items a second life."}</p><Button className="form-primary" onClick={() => navigate("publish")}><Plus size={16} />{L.publishNew}</Button></div>}</div>
         <div className="milestone-row"><SectionTitle eyebrow={L.trustSteps} title={L.levels} /><div className="milestone-grid">{[[L.medal, L.medalRule, "seal-bronze"], [L.silver, L.silverRule, "seal-silver"], [L.gold, L.goldRule, "seal-gold"], [L.diamond, L.diamondRule, "seal-diamond"]].map(([name, rule, style]) => <Tooltip key={name}><TooltipTrigger asChild><div className={`milestone-chip ${style}`}><ShieldCheck size={15} /><b>{name}</b></div></TooltipTrigger><TooltipContent>{rule}</TooltipContent></Tooltip>)}</div></div>
       </main>}
 
