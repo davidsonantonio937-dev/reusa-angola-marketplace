@@ -42,7 +42,9 @@ export const Route = createFileRoute("/")({
 type Language = "pt" | "en";
 type Role = "guest" | "buyer" | "seller" | "admin";
 type Panel = "home" | "search" | "profile" | "chat" | "notifications" | "publish" | "passport" | "dashboard" | "identity" | "vault" | "receipt" | "delivery" | "wallet" | "report" | "review" | "admin" | "auth";
-type StoreState = { favorites: string[]; notices: string[]; ownListings: Listing[]; themes: Record<string, string> };
+type NoticeIcon = "shield" | "chat" | "wallet" | "bag" | "star";
+type Notice = { id: string; title: string; body: string; icon: NoticeIcon; read: boolean; time: "ago" | "today" };
+type StoreState = { favorites: string[]; notices: Notice[]; ownListings: Listing[]; themes: Record<string, string> };
 
 const translations = {
   pt: {
@@ -65,6 +67,11 @@ const translations = {
     acceptTerms: "Aceito os termos e a política de privacidade", createAccount: "Criar conta gratuita", login: "Entrar",
     haveAccount: "Já tens conta?", noAccount: "Ainda não tens conta?", forgot: "Esqueceste a palavra-passe?",
     newAccount: "Criar conta", welcome: "Conta criada! Confirma o email para começar.", invalidLogin: "Não foi possível entrar. Verifica o email e a palavra-passe.",
+    weakPassword: "Escolhe uma palavra-passe mais forte: pelo menos 8 caracteres, com números e símbolos.",
+    noSuchAccount: "Não encontramos uma conta com esse email e palavra-passe. Se ainda não a criaste, usa «Criar conta».",
+    confirmEmailFirst: "Confirma o teu email antes de entrar. Verifica a caixa de entrada.",
+    badEmail: "Escreve um email válido, por exemplo ola@email.com.",
+    tooManyTries: "Demasiadas tentativas. Espera uns minutos e tenta de novo.",
     guestAction: "Cria uma conta gratuita para continuar com compras, mensagens e favoritos.",
     details: "Detalhes do produto", buy: "Comprar em segurança", messageSeller: "Falar com o vendedor",
     makeOffer: "Fazer proposta", report: "Denunciar", favorite: "Adicionar aos favoritos", listedBy: "Anunciado por",
@@ -92,7 +99,9 @@ const translations = {
     identityTitle: "Verificação de identidade", identityDescription: "Os documentos ficam num espaço privado, visível apenas por ti.",
     idFront: "Foto do BI ou NIF", selfie: "Selfie a segurar o BI", verifyPhone: "Enviar código por SMS (demonstração)",
     phoneCode: "Código de verificação", confirmIdentity: "Enviar para verificação", identitySent: "Documentos enviados para análise de demonstração.",
-    notifications: "Notificações", markRead: "Marcar como lida", noticePay: "Pagamento retido no Cofre", noticeChat: "Tens uma nova mensagem sobre o teu anúncio.",
+    notifications: "Notificações", markRead: "Marcar como lida", markAllRead: "Marcar todas como lidas", unread: "não lidas",
+    noticePay: "Pagamento retido no Cofre", noticeChat: "Tens uma nova mensagem sobre o teu anúncio.",
+    noticeChatTitle: "Nova mensagem", noticePayTitle: "Pagamento protegido", noticeSaleTitle: "Venda concluída", noticeReviewTitle: "Nova avaliação",
     noticeSale: "O teu produto está vendido.", noticeReview: "Recebeste uma avaliação de 5 estrelas.", noNotifications: "Estás em dia.",
     chatTitle: "As tuas conversas", noChats: "Começa por perguntar algo num anúncio.",
     walletTitle: "O teu Cofre", held: "Retido no Cofre", available: "Saldo libertado", entered: "Total recebido", history: "Histórico de movimentos",
@@ -119,11 +128,11 @@ const translations = {
     tagline: "Buy and sell.\nWith more peace of mind.", heroSub: "Thousands of great pre-loved finds, right near you.", search: "What are you looking for today?", location: "All Angola", searchButton: "Search", categories: "Explore by category",
     picks: "Trusted finds", all: "View all", nearby: "Good finds near you", recent: "Just listed", products: "listings", sellers: "trusted sellers", safe: "SAFER PERSON-TO-PERSON TRADING",
     verified: "Verified seller", passport: "Product passport", secure: "Protected vault", new: "New listing", used: "Used", littleUsed: "Gently used", likeNew: "Like new", allConditions: "All conditions", allCategories: "All categories", allProvinces: "All provinces", onlyVerified: "Verified only", onlyPassport: "With passport", sort: "Most recent", priceLow: "Price: low to high", filters: "Filters", results: "Results", whatIncluded: "Demo data", simulated: "Demo · no real payments",
-    signUp: "Create account", continue: "Keep exploring", buyer: "Buyer", seller: "Seller", admin: "Moderation", visitor: "Continue as guest", access: "Join REUSA AO", chooseAccess: "How would you like to join?", buyerEnter: "Continue as a buyer", sellerEnter: "Continue as a seller", name: "Full name", email: "Email", phone: "Phone (9 digits)", password: "Password", province: "Province", municipality: "Municipality", idNumber: "Tax ID or ID card", sellerKind: "Seller type", individual: "Individual", shop: "Shop", acceptTerms: "I agree to the terms and privacy policy", createAccount: "Create free account", login: "Sign in", haveAccount: "Already have an account?", noAccount: "New to REUSA AO?", forgot: "Forgot your password?", newAccount: "Create account", welcome: "Account created! Check your email to get started.", invalidLogin: "Couldn't sign in. Check your email and password.", guestAction: "Create a free account to continue with purchases, messages and favourites.",
+    signUp: "Create account", continue: "Keep exploring", buyer: "Buyer", seller: "Seller", admin: "Moderation", visitor: "Continue as guest", access: "Join REUSA AO", chooseAccess: "How would you like to join?", buyerEnter: "Continue as a buyer", sellerEnter: "Continue as a seller", name: "Full name", email: "Email", phone: "Phone (9 digits)", password: "Password", province: "Province", municipality: "Municipality", idNumber: "Tax ID or ID card", sellerKind: "Seller type", individual: "Individual", shop: "Shop", acceptTerms: "I agree to the terms and privacy policy", createAccount: "Create free account", login: "Sign in", haveAccount: "Already have an account?", noAccount: "New to REUSA AO?", forgot: "Forgot your password?", newAccount: "Create account", welcome: "Account created! Check your email to get started.", invalidLogin: "Couldn't sign in. Check your email and password.", weakPassword: "Choose a stronger password: at least 8 characters, with numbers and symbols.", noSuchAccount: "We couldn't find an account with that email and password. If you haven't signed up yet, use “Create account”.", confirmEmailFirst: "Confirm your email before signing in. Check your inbox.", badEmail: "Enter a valid email, for example hello@email.com.", tooManyTries: "Too many attempts. Wait a few minutes and try again.", guestAction: "Create a free account to continue with purchases, messages and favourites.",
     details: "Item details", buy: "Buy safely", messageSeller: "Message seller", makeOffer: "Make an offer", report: "Report", favorite: "Add to favourites", listedBy: "Listed by", meet: "Member for 1 year", saleHistory: "Item history", zeroComplaints: "No complaints reported", ownerHistory: "2 previous owners", sellerBadge: "Seller badge", ownerHistoryPage: "Digital passport", riskTitle: "Safety notice", riskHigh: "This price is considerably below typical market value. Check the item carefully and always meet in a public place.", riskMed: "Check every document in person before purchase.", noRisk: "No unusual price alerts on this listing.", toastFav: "Saved to your favourites", toastShared: "Message sent", sendOffer: "Send offer", offerPlaceholder: "Your offer in Kz", offerQuestion: "What's your offer?", messagePlaceholder: "Write a message...",
     publishTitle: "Give something a new home", publishSub: "Every good story deserves a second chapter.", step: "Step", step1: "The item", step2: "The photo", step3: "The location", category: "Category", title: "Title", price: "Price in Kz", description: "Description", photos: "Item photos", video: "Video (optional)", condition: "Item condition", publish: "Publish listing", next: "Continue", back: "Back", published: "Listing published and saved to your account.", addPhoto: "Choose photos", required: "This field is required", validPhone: "Enter your 9-digit Angolan phone number.", termsError: "Please accept the terms to create an account.", titleShort: "Enter a title of at least 10 characters.", descriptionShort: "The description must contain at least 20 characters.", missingPhoto: "Choose at least one photo.",
     statViews: "Views", statChats: "Messages", earnings: "Released earnings", live: "Active", paused: "Paused", sold: "Sold", sellerDashboard: "Shop dashboard", myListings: "My listings", publishNew: "New listing", levels: "Your trust level", medal: "Bronze", medalRule: "7 active days · 1 sale · positive review", silver: "Silver", silverRule: "30 days · 10 sales · 4.5+ average", gold: "Gold", goldRule: "50 sales · no complaints · quick replies", diamond: "Diamond", diamondRule: "100 sales · 4.9 average · 90 trouble-free days", sellerProfile: "Seller profile", profileTagline: "Good selling also means looking after buyers.", reviews: "reviews", sales: "sales", member: "as a member",
-    catalogTitle: "Find what still deserves another life.", trustLine: "Fair prices. Real people. More confidence in every deal.", passportTitle: "One item. A complete story.", passportExplain: "See its checks, ownership history and complaint record before deciding.", passportNumber: "Passport code", verifyPhoto: "Photo of the item with its code beside it", verifyVideo: "Video showing the item working (10 seconds or longer)", startPassport: "Create passport", passportMade: "Demo passport created.", chooseListing: "Listing to verify", noListings: "Publish a listing before creating a passport.", identityTitle: "Identity verification", identityDescription: "Your documents are kept private and visible only to you.", idFront: "ID or tax card photo", selfie: "Selfie holding your ID", verifyPhone: "Send verification code by SMS (demo)", phoneCode: "Verification code", confirmIdentity: "Submit for verification", identitySent: "Documents submitted for demo review.", notifications: "Notifications", markRead: "Mark as read", noticePay: "Payment held in the vault", noticeChat: "You have a new message about your listing.", noticeSale: "Your item has sold.", noticeReview: "You received a 5-star review.", noNotifications: "You're all caught up.", chatTitle: "Your conversations", noChats: "Start by asking a question on a listing.", walletTitle: "Your vault", held: "Held in vault", available: "Released balance", entered: "Total received", history: "Transaction history",
+    catalogTitle: "Find what still deserves another life.", trustLine: "Fair prices. Real people. More confidence in every deal.", passportTitle: "One item. A complete story.", passportExplain: "See its checks, ownership history and complaint record before deciding.", passportNumber: "Passport code", verifyPhoto: "Photo of the item with its code beside it", verifyVideo: "Video showing the item working (10 seconds or longer)", startPassport: "Create passport", passportMade: "Demo passport created.", chooseListing: "Listing to verify", noListings: "Publish a listing before creating a passport.", identityTitle: "Identity verification", identityDescription: "Your documents are kept private and visible only to you.", idFront: "ID or tax card photo", selfie: "Selfie holding your ID", verifyPhone: "Send verification code by SMS (demo)", phoneCode: "Verification code", confirmIdentity: "Submit for verification", identitySent: "Documents submitted for demo review.", notifications: "Notifications", markRead: "Mark as read", markAllRead: "Mark all as read", unread: "unread", noticePay: "Payment held in the vault", noticeChat: "You have a new message about your listing.", noticeChatTitle: "New message", noticePayTitle: "Payment protected", noticeSaleTitle: "Sale completed", noticeReviewTitle: "New review", noticeSale: "Your item has sold.", noticeReview: "You received a 5-star review.", noNotifications: "You're all caught up.", chatTitle: "Your conversations", noChats: "Start by asking a question on a listing.", walletTitle: "Your vault", held: "Held in vault", available: "Released balance", entered: "Total received", history: "Transaction history",
     releaseTitle: "Confirm delivery", vaultNote: "Your payment stays in the vault until you confirm your item has arrived.", fee: "Protection fee", total: "Total", paymentMethod: "Payment method", multicaixa: "Multicaixa Express", transfer: "Bank transfer", card: "Card terminal", continuePayment: "Continue to receipt", receiptTitle: "Payment receipt", uploadReceipt: "Upload your receipt", operation: "Transaction reference", receiptAmount: "Amount in Kz", validateReceipt: "Check receipt", receiptGood: "Receipt received · awaiting demo manual review.", receiptSuspicious: "The amount doesn't match. Update it before continuing.", releaseBuyer: "Received and everything is OK", problemReceived: "There's a problem with my item", awaitingCode: "Your payment stays protected while we wait for the release code.", releaseCode: "Release code", codePrivate: "Only you can see this code. Share it with the seller after confirming delivery.", shareCode: "Share in chat", copyCode: "Copy code", codeCopied: "Code copied.", releaseMoney: "Release funds", codeCorrect: "Code verified. Demo balance released.", codeWrong: "Incorrect code. Please try again.", codeLocked: "Vault locked after 3 attempts. Our team needs to review this transaction.", waitingCode: "Waiting for the buyer's release code", disputes: "Delivery reported. Funds remain held for review.", renewCode: "Generate a new code", releaseAfter: "This code expires in 24 hours.", noTransactions: "Your purchases and sales will show up here.", reportTitle: "Help keep the community safe", reportReason: "Report reason", reportDescription: "Tell us what happened (at least 20 characters)", evidence: "Evidence photo", submitReport: "Send report", reportSent: "Report received by the moderation team.", reasonFake: "Fake listing", reasonSeller: "Suspicious seller", reasonReceipt: "Suspicious receipt", reasonPhoto: "Stolen photos", reasonOther: "Something else", reviewTitle: "Review your experience", rating: "Rating", comment: "Tell us about the deal (at least 10 characters)", sendReview: "Submit review", reviewSent: "Demo review saved.", adminTitle: "Moderation centre", adminSub: "Community signals and listings to review.", usersCount: "Members", listingCount: "Active listings", reportCount: "Reports to review", flagged: "Flagged for review", flaggedReceipt: "Receipt flagged as suspicious", suspiciousUser: "New account · check required", approve: "Approve", block: "Block", remove: "Remove listing", ban: "Suspend seller", adminHint: "Example workspace. Real moderation is restricted to authorized moderators.", authentic: "Verified", pass: "Passport", favorites: "Favourites", safeTrade: "Safety comes first", visit: "View profile", goHome: "Back home", addedToasts: "Removed from favourites", offerMade: "Offer sent to the seller.", genericErr: "Something went wrong. Please try again.", close: "Close", noFavs: "Save something with the heart icon.", noResults: "No listings match these filters.", reset: "Clear filters", viewed: "You're viewing example data for this presentation.", offer: "Offer", negotiation: "Make an offer", hours: "Recently online", ago: "12 min ago", buyerThanks: "Hi! Is this still available?", sellerThanks: "Yes, it is! I can show it today.", noMembers: "Friendly replies and safer handovers.", little: "Small",
   },
 } as const;
@@ -163,9 +172,43 @@ function readLocal<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
   try { const parsed = localStorage.getItem(key); return parsed ? JSON.parse(parsed) as T : fallback; } catch { return fallback; }
 }
-function getSeedStore(): StoreState { return { favorites: [], notices: [], ownListings: [], themes: {} }; }
+const NOTICE_ICONS: Record<NoticeIcon, React.ElementType> = { shield: ShieldCheck, chat: MessageCircle, wallet: Wallet, bag: ShoppingBag, star: Star };
+function getSeedStore(lang: Language = "pt"): StoreState {
+  const t = translations[lang];
+  return {
+    favorites: [],
+    notices: [
+      { id: "demo-chat", title: t.noticeChatTitle, body: t.noticeChat, icon: "chat", read: false, time: "today" },
+      { id: "demo-pay", title: t.noticePayTitle, body: t.noticePay, icon: "wallet", read: false, time: "today" },
+      { id: "demo-sale", title: t.noticeSaleTitle, body: t.noticeSale, icon: "bag", read: false, time: "ago" },
+      { id: "demo-review", title: t.noticeReviewTitle, body: t.noticeReview, icon: "star", read: false, time: "ago" },
+    ],
+    ownListings: [],
+    themes: {},
+  };
+}
+function normalizeNotices(value: unknown, lang: Language): Notice[] {
+  if (!Array.isArray(value)) return getSeedStore(lang).notices;
+  return value.map((item, index): Notice | null => {
+    if (typeof item === "string") return { id: `legacy-${index}`, title: item, body: item, icon: "shield", read: false, time: "today" };
+    if (!item || typeof item !== "object") return null;
+    const raw = item as Partial<Notice>;
+    const icon = raw.icon && raw.icon in NOTICE_ICONS ? raw.icon : "shield";
+    return { id: String(raw.id ?? `saved-${index}`), title: String(raw.title ?? ""), body: String(raw.body ?? ""), icon, read: Boolean(raw.read), time: raw.time === "ago" ? "ago" : "today" };
+  }).filter((item): item is Notice => item !== null);
+}
 function persist(key: string, value: unknown) { if (typeof window !== "undefined") localStorage.setItem(key, JSON.stringify(value)); }
 function makeCode() { return String(Math.floor(Math.random() * 10000)).padStart(4, "0"); }
+function authErrorMessage(raw: string, lang: Language): string {
+  const t = translations[lang];
+  const text = String(raw ?? "").toLowerCase();
+  if (text.includes("weak_password") || text.includes("known to be weak")) return t.weakPassword;
+  if (text.includes("invalid login credentials")) return t.noSuchAccount;
+  if (text.includes("email not confirmed")) return t.confirmEmailFirst;
+  if (text.includes("invalid format") || text.includes("unable to validate email")) return t.badEmail;
+  if (text.includes("rate limit") || text.includes("too many requests")) return t.tooManyTries;
+  return raw;
+}
 function money(amount: number) { return new Intl.NumberFormat("pt-AO", { maximumFractionDigits: 0 }).format(amount) + " Kz"; }
 function initials(label: string) { return label.split(/\s+/).slice(0, 2).map((s) => s[0]?.toUpperCase()).join("") || "AO"; }
 
@@ -264,7 +307,8 @@ function ReusaApp() {
     if (storedLang === "en" || storedLang === "pt") setLang(storedLang);
     if (storedTheme === "dark") setDark(true);
     const saved = readLocal<Partial<StoreState>>("reusa-demo-state", {});
-    setState({ ...getSeedStore(), ...saved });
+    const savedLang: Language = storedLang === "en" ? "en" : "pt";
+    setState({ ...getSeedStore(savedLang), ...saved, notices: normalizeNotices(saved.notices, savedLang) });
     const listingsSaved = readLocal<Listing[]>("reusa-demo-listings", []);
     if (listingsSaved.length) setListings([...listingsSaved, ...SEED_LISTINGS]);
     setConversations(readLocal<Conversation[]>("reusa-demo-conversations", []));
@@ -326,6 +370,7 @@ function ReusaApp() {
   }, [orders, hydrated]);
 
   const L = { ...translations[lang], ...screenTranslations[lang] };
+  const unreadNotices = state.notices.filter((item) => !item.read).length;
   const categoryLabel = (name: string) => {
     const labels = screenTranslations[lang];
     if (name === "Telemóveis") return labels.phones;
@@ -370,6 +415,11 @@ function ReusaApp() {
   }
   function requireMember(action: () => void) { if (role === "guest") { toast.error(lang === "pt" ? "Para comprar na REUSA AO, precisas de criar uma conta e iniciar sessão." : "To buy on REUSA AO, you need to create an account and sign in."); setAuthMode("choose"); setPanel("auth"); setModal("none"); return; } if (role === "admin") { toast.error(lang === "pt" ? "A administração não participa em compras." : "Administrators cannot take part in purchases."); return; } action(); }
   function notify(text: string, success = true) { if (success) toast.success(text); else toast.error(text); }
+  function pushNotice(title: string, body: string, icon: NoticeIcon = "shield", time: "ago" | "today" = "ago") {
+    setState((old) => ({ ...old, notices: [{ id: `n${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, title, body, icon, read: false, time }, ...old.notices] }));
+  }
+  function markNotice(id: string) { setState((old) => ({ ...old, notices: old.notices.map((item) => item.id === id ? { ...item, read: true } : item) })); }
+  function markAllNoticesRead() { setState((old) => ({ ...old, notices: old.notices.map((item) => ({ ...item, read: true })) })); }
   function toggleFavorite(item: Listing) {
     if (role === "guest") { showAuth("buyer"); return; }
     const has = state.favorites.includes(item.id);
@@ -404,20 +454,19 @@ function ReusaApp() {
     if (authMode === "login") {
       if (!authEmail || !authPassword) { setAuthError(L.invalidLogin); return; }
       const { data, error } = await supabase.auth.signInWithPassword({ email: authEmail, password: authPassword });
-      if (error || !data.user) { setAuthError(L.invalidLogin); return; }
+      if (error || !data.user) { setAuthError(authErrorMessage(error?.message ?? L.invalidLogin, lang)); return; }
       const accountType = data.user.user_metadata["account_type"] === "seller" ? "seller" : "buyer";
       if (accountType !== authRole) { await supabase.auth.signOut(); setAuthError(lang === "pt" ? (accountType === "seller" ? "Esta conta é de vendedor. Usa «Entrar como vendedor»." : "Esta conta é de comprador. Usa «Entrar como comprador».") : (accountType === "seller" ? "This is a seller account. Use “Sign in as seller”." : "This is a buyer account. Use “Sign in as buyer”.")); return; }
       setDemoMode(false);
       setActiveAccount({ id: data.user.id, email: data.user.email ?? authEmail, full_name: data.user.user_metadata["full_name"] ?? authEmail.split("@")[0] ?? "Utilizador", account_type: accountType });
       setRole(accountType); setPanel(accountType === "seller" ? "dashboard" : "home"); toast.success(L.welcome); return;
-      setRole(authRole); navigate("home"); toast.success(L.welcome); return;
     }
     const e164 = authPhone.replace(/\s/g, "");
     if (!authName.trim() || !authEmail.trim() || authPassword.length < 8 || !/^9\d{8}$/.test(e164) || !authProvince || !authMunicipality.trim() || (authRole === "seller" && !authId.trim()) || !termsAccepted) {
       setAuthError(!/^9\d{8}$/.test(e164) ? L.validPhone : !termsAccepted ? L.termsError : L.required); return;
     }
     const { data, error } = await supabase.auth.signUp({ email: authEmail, password: authPassword, options: { emailRedirectTo: window.location.origin, data: { full_name: authName, phone: e164, province: authProvince, municipality: authMunicipality, account_type: authRole, seller_kind: authRole === "seller" ? shopType : null } } });
-    if (error) { setAuthError(error.message); return; }
+    if (error) { setAuthError(authErrorMessage(error.message, lang)); return; }
     if (!data.session) { setAuthMode("login"); setAuthPassword(""); toast.success(lang === "pt" ? "Conta criada! Confirma o teu e-mail e depois inicia sessão." : "Account created! Confirm your email, then sign in."); return; }
     setDemoMode(false); setActiveAccount({ id: data.user?.id ?? "", email: authEmail, full_name: authName, account_type: authRole }); setRole(authRole); setPanel(authRole === "seller" ? "dashboard" : "home"); toast.success(L.welcome);
   }
@@ -436,24 +485,37 @@ function ReusaApp() {
     const newListing: Listing = { id: crypto.randomUUID(), title: publishTitle.trim(), enTitle: publishTitle.trim(), price: Number(publishPrice), category: publishCategory, province: publishProvince, state: publishState, image: publishPhotoUrls[0] ?? SEED_LISTINGS[0]?.image ?? "", seller: activeAccount.full_name, rating: 5, passport: "", verified: false, views: 0, messages: 0, risk: evaluateListingPrice(Number(publishPrice)), ...(publishVideo ? { video: URL.createObjectURL(publishVideo) } : {}) };
     void (async () => {
       const uploadedImages: string[] = [];
+      let uploadedVideo = "";
       if (!demoMode) {
+        const sign = async (path: string) => {
+          const signed = await supabase.storage.from("marketplace-media").createSignedUrl(path, 365 * 24 * 60 * 60);
+          return signed.data?.signedUrl ?? "";
+        };
         for (const [index, imageFile] of publishPhotos.entries()) {
           const cleanName = imageFile.name.replace(/[^\w.-]/g, "-");
           const path = `${activeAccount.id}/${crypto.randomUUID()}-${cleanName}`;
-          const { error: uploadError } = await supabase.storage.from("marketplace-public").upload(path, imageFile, { upsert: false });
+          const { error: uploadError } = await supabase.storage.from("marketplace-media").upload(path, imageFile, { upsert: false, contentType: imageFile.type });
           if (uploadError) {
             const demoUrl = publishPhotoUrls[index];
             if (demoUrl) uploadedImages.push(demoUrl);
           } else {
-            const result = supabase.storage.from("marketplace-public").getPublicUrl(path);
-            uploadedImages.push(result.data.publicUrl);
+            const signedUrl = await sign(path);
+            const fallbackUrl = publishPhotoUrls[index];
+            const finalUrl = signedUrl || fallbackUrl;
+            if (finalUrl) uploadedImages.push(finalUrl);
           }
         }
+        if (publishVideo) {
+          const cleanVideo = publishVideo.name.replace(/[^\w.-]/g, "-");
+          const videoPath = `${activeAccount.id}/${crypto.randomUUID()}-${cleanVideo}`;
+          const { error: videoError } = await supabase.storage.from("marketplace-media").upload(videoPath, publishVideo, { upsert: false, contentType: publishVideo.type });
+          if (!videoError) uploadedVideo = await sign(videoPath);
+        }
         if (uploadedImages.length) {
-          await supabase.from("listings").insert({ id: newListing.id, seller_id: activeAccount.id, title: newListing.title, category: newListing.category, description: publishDescription.trim(), price_kz: newListing.price, province: publishProvince, municipality: publishMunicipality, item_condition: publishState, image_urls: uploadedImages, video_url: null, risk_level: newListing.risk === "high" ? "high" : "low" });
+          await supabase.from("listings").insert({ id: newListing.id, seller_id: activeAccount.id, title: newListing.title, category: newListing.category, description: publishDescription.trim(), price_kz: newListing.price, province: publishProvince, municipality: publishMunicipality, item_condition: publishState, image_urls: uploadedImages, video_url: uploadedVideo || null, risk_level: newListing.risk === "high" ? "high" : "low" });
         }
       }
-      setListings((previous) => [{ ...newListing, image: uploadedImages[0] ?? newListing.image }, ...previous]);
+      setListings((previous) => [{ ...newListing, image: uploadedImages[0] ?? newListing.image, ...(uploadedVideo ? { video: uploadedVideo } : {}) }, ...previous]);
       notify(L.published, true);
       setPublishStep(1); setPublishTitle(""); setPublishDescription(""); setPublishPrice(""); setPublishCategory(""); setPublishPhotos([]); setPublishPhotoUrls([]); setPublishVideo(null); setPublishProvince(""); setPublishMunicipality(""); setPublishState(""); navigate("dashboard");
     })();
@@ -485,7 +547,7 @@ function ReusaApp() {
         if (updateError) throw updateError;
       }
       setListings((previous) => previous.map((listing) => listing.id === item.id ? { ...listing, passport: code } : listing));
-      setState((previous) => ({ ...previous, notices: [lang === "pt" ? `Passaporte ${code} criado` : `Passport ${code} created`, ...previous.notices] }));
+      pushNotice(lang === "pt" ? "Passaporte criado" : "Passport created", lang === "pt" ? `Passaporte ${code} criado` : `Passport ${code} created`, "shield", "today");
       notify(L.passportMade); navigate("dashboard"); setPassportPhoto(null); setPassportVideo(null); setPassportListing("");
     } catch (error) { notify(error instanceof Error ? error.message : L.genericErr, false); }
   }
@@ -506,7 +568,7 @@ function ReusaApp() {
     if (!activeOrder || !receiptFile || !receiptAmount || !operationReference.trim() || !receiptMatchesTotal(Number(receiptAmount), activeOrder.price, activeOrder.fee)) { setPendingFormError(!receiptFile ? L.required : L.receiptSuspicious); return; }
     const receiptPreview = URL.createObjectURL(receiptFile);
     setOrders((old) => old.map((item) => item.id === activeOrder.id ? { ...item, receipt: receiptPreview, reference: operationReference.trim(), status: "held_in_vault" } : item));
-    setState((old) => ({ ...old, notices: [L.noticePay, ...old.notices] }));
+    pushNotice(L.noticePayTitle, L.noticePay, "wallet", "today");
     setPendingFormError("");
     notify(L.receiptGood);
     navigate("delivery");
@@ -520,7 +582,7 @@ function ReusaApp() {
     const releaseCode = makeCode();
     const expiry = releaseCodeExpiresAt(Date.now());
     setOrders((old) => old.map((item) => item.id === activeOrder.id ? { ...item, status: "awaiting_release_code", code: releaseCode, expires: expiry } : item));
-    setState((old) => ({ ...old, notices: [lang === "pt" ? "Código de libertação preparado" : "Release code prepared", ...old.notices] }));
+    pushNotice(lang === "pt" ? "Código de libertação" : "Release code", lang === "pt" ? "Código de libertação preparado" : "Release code prepared", "shield", "today");
     notify(L.awaitingCode); navigate("wallet");
   }
   function submitSellerCode(event: React.FormEvent<HTMLFormElement>) {
@@ -539,7 +601,7 @@ function ReusaApp() {
     if (!activeAccount) return;
     const nextCode = makeCode();
     setOrders((old) => old.map((order) => order.id === item.id ? { ...order, code: nextCode, expires: releaseCodeExpiresAt(Date.now()), status: "awaiting_release_code", attempts: 0 } : order));
-    setState((old) => ({ ...old, notices: [lang === "pt" ? "Código de libertação renovado" : "Release code renewed", ...old.notices] })); toast.success(lang === "pt" ? "Novo código disponível apenas para o comprador." : "New code available to the buyer only.");
+    pushNotice(lang === "pt" ? "Novo código" : "New code", lang === "pt" ? "Código de libertação renovado" : "Release code renewed", "shield", "today"); toast.success(lang === "pt" ? "Novo código disponível apenas para o comprador." : "New code available to the buyer only.");
   }
   async function submitReport(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!reportReason || reportDescription.trim().length < 20) { setPendingFormError(L.required); return; }
@@ -592,12 +654,12 @@ function ReusaApp() {
     { key: "publish", label: lang === "pt" ? "Publicar" : "Publish", icon: Plus },
     { key: "chat", label: L.messages, icon: MessageCircle, count: conversations.length },
     { key: "wallet", label: lang === "pt" ? "Carteira e Cofre" : "Wallet & Vault", icon: Wallet },
-    { key: "notifications", label: L.bell, icon: BadgeCheck, count: state.notices.length },
+    { key: "notifications", label: L.bell, icon: BadgeCheck, count: unreadNotices },
   ] : role === "buyer" ? [
     { key: "home", label: L.home, icon: Home }, { key: "search", label: L.explore, icon: Search },
     { key: "chat", label: L.messages, icon: MessageCircle, count: conversations.length },
     { key: "wallet", label: lang === "pt" ? "Compras e Cofre" : "Purchases & Vault", icon: Wallet },
-    { key: "notifications", label: L.bell, icon: BadgeCheck, count: state.notices.length },
+    { key: "notifications", label: L.bell, icon: BadgeCheck, count: unreadNotices },
   ] : [
     { key: "home", label: L.home, icon: Home }, { key: "search", label: L.explore, icon: Search },
   ];
@@ -712,7 +774,7 @@ function ReusaApp() {
                 <InputField id="auth-email" label={L.email} required type="email" value={authEmail} onChange={setAuthEmail} placeholder="ola@email.com" />
                 <InputField id="auth-password" label={L.password} required type="password" value={authPassword} onChange={setAuthPassword} placeholder="••••••••" min={authMode === "signup" ? 8 : 1} />
                 {authMode === "signup" && <label className="terms-check"><Checkbox checked={termsAccepted} onCheckedChange={(checked) => setTermsAccepted(checked === true)} /><span>{L.acceptTerms} *</span></label>}
-                {authMode === "login" && <button type="button" className="forgot-link" onClick={async () => { if (!authEmail) { setAuthError(L.required); return; } const { error } = await supabase.auth.resetPasswordForEmail(authEmail, { redirectTo: `${window.location.origin}/reset-password` }); if (error) setAuthError(error.message); else setAuthError(lang === "pt" ? "Enviámos um link de recuperação para o teu email." : "A password reset link has been sent to your email."); }}>{L.forgot}</button>}
+                {authMode === "login" && <button type="button" className="forgot-link" onClick={async () => { if (!authEmail) { setAuthError(L.required); return; } const { error } = await supabase.auth.resetPasswordForEmail(authEmail, { redirectTo: `${window.location.origin}/reset-password` }); if (error) setAuthError(authErrorMessage(error.message, lang)); else setAuthError(lang === "pt" ? "Enviámos um link de recuperação para o teu email." : "A password reset link has been sent to your email."); }}>{L.forgot}</button>}
                 {authError && <p className="inline-error" role="alert">{authError}</p>}
                 <Button className="form-primary" type="submit">{authMode === "signup" ? L.createAccount : L.login}<ArrowRight size={16} /></Button>
               </form>
@@ -747,7 +809,7 @@ function ReusaApp() {
 
       {panel === "passport" && <main className="page-shell form-page passport-page"><button className="breadcrumbs" onClick={() => navigate("home")}><ArrowLeft size={15} />{L.goHome}</button><div className="passport-page-hero"><span className="passport-page-badge"><TicketCheck size={16} /> REUSA AO · DIGITAL</span><h1>{L.passportTitle}</h1><p>{L.passportExplain}</p></div><section className="passport-record"><div className="passport-record-mark"><TicketCheck size={29} /></div><div><span className="eyebrow">PASSAPORTE EM DESTAQUE</span><h2>{listings.find((item) => item.passport)?.title || SEED_LISTINGS[0]?.title}</h2><strong>{listings.find((item) => item.passport)?.passport || "AO-IPHONE-8842"}</strong></div><Badge variant="secondary"><ShieldCheck size={13} /> {L.authentic}</Badge></section><div className="passport-record-details"><div><span>1º</span><strong>{lang === "pt" ? "Registo de origem" : "Original registration"}</strong><p>{lang === "pt" ? "Identidade do anúncio confirmada" : "Listing identity confirmed"}</p></div><div><span>2º</span><strong>{lang === "pt" ? "Registo do estado" : "Condition record"}</strong><p>{lang === "pt" ? "Produto testado em vídeo" : "Product verified on video"}</p></div><div><span>3º</span><strong>{L.zeroComplaints}</strong><p>{L.ownerHistory}</p></div></div>{role === "seller" ? <form className="content-form passport-builder" onSubmit={(event) => void createPassport(event)}><div className="form-section-title"><span className="form-step-icon"><LockKeyhole size={18} /></span><div><h2>{L.startPassport}</h2><p>{L.passportExplain}</p></div></div>{userListings.length ? <div className="space-y-2"><Label>{L.chooseListing} *</Label><Select value={passportListing} onValueChange={setPassportListing}><SelectTrigger><SelectValue placeholder={lang === "pt" ? "Escolhe um anúncio" : "Choose a listing"} /></SelectTrigger><SelectContent>{userListings.map((item) => <SelectItem key={item.id} value={item.id}>{item.title}</SelectItem>)}</SelectContent></Select></div> : <div className="privacy-callout"><Package size={16} />{L.noListings}</div>}<div className="upload-field"><Label>{L.verifyPhoto} *</Label><label className="upload-dropzone small-dropzone"><Camera size={17} /><strong>{passportPhoto?.name ?? L.addPhoto}</strong><input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => setPassportPhoto(event.target.files?.[0] ?? null)} /></label></div><div className="upload-field"><Label>{L.verifyVideo} *</Label><label className="upload-dropzone small-dropzone"><Upload size={17} /><strong>{passportVideo?.name ?? (lang === "pt" ? "Escolher vídeo de pelo menos 10 segundos" : "Choose a video at least 10 seconds long")}</strong><input type="file" accept="video/mp4,video/quicktime,video/webm" className="sr-only" onChange={(event) => setPassportVideo(event.target.files?.[0] ?? null)} /></label></div>{pendingFormError && <p role="alert" className="inline-error">{pendingFormError}</p>}<Button className="form-primary" type="submit"><TicketCheck size={16} />{L.startPassport}</Button></form> : <Button className="form-primary passport-action" onClick={() => role === "guest" ? showAuth("seller") : navigate("dashboard")}><TicketCheck size={16} />{L.startPassport}</Button>}</main>}
 
-      {panel === "notifications" && <main className="page-shell interior-page"><div className="dashboard-intro"><div><div className="eyebrow">ESTAMOS CONTIGO</div><h1>{L.notifications}</h1><p>{lang === "pt" ? "O que aconteceu na tua conta, à primeira vista." : "What's happening with your account, at a glance."}</p></div><div className="notifications-header-icon"><BadgeCheck size={22} /></div></div><div className="notification-list">{[...state.notices.map((body, index) => ({ body, title: index === 0 ? L.noticePay : L.noticeChat, icon: index === 0 ? ShieldCheck : MessageCircle, time: L.ago })), ...[L.noticeChat, L.noticePay, L.noticeSale, L.noticeReview].slice(state.notices.length ? 1 : 0).map((body, index) => ({ body, title: body, icon: [MessageCircle, Wallet, ShoppingBag, Star][index] ?? BellIcon, time: L.today }))].map((notice, index) => { const Icon = notice.icon; return <article className="notification-row" key={`${index}-${notice.body}`}><span className={`notification-icon notification-tone-${index % 4}`}><Icon size={18} /></span><div><strong>{notice.title}</strong><p>{notice.body}</p></div><span className="notification-time">{notice.time}</span><button aria-label={L.markRead} onClick={(event) => { event.currentTarget.closest(".notification-row")?.classList.add("read"); setState((old) => ({ ...old, notices: old.notices.slice(1) })); }}><Check size={15} /></button></article>; })}{!state.notices.length && <p className="empty-note">{L.noNotifications}</p>}</div></main>}
+      {panel === "notifications" && <main className="page-shell interior-page"><div className="dashboard-intro"><div><div className="eyebrow">ESTAMOS CONTIGO</div><h1>{L.notifications}</h1><p>{lang === "pt" ? "O que aconteceu na tua conta, à primeira vista." : "What's happening with your account, at a glance."}</p></div><div className="notifications-header-icon"><BadgeCheck size={22} /></div></div><div className="notifications-bar"><span className="notifications-count">{unreadNotices} {L.unread}</span><Button size="sm" variant="outline" onClick={markAllNoticesRead} disabled={!unreadNotices}>{L.markAllRead}</Button></div><div className="notification-list">{state.notices.map((notice, index) => { const Icon = NOTICE_ICONS[notice.icon]; return <article className={`notification-row${notice.read ? " read" : ""}`} key={notice.id}><span className={`notification-icon notification-tone-${index % 4}`}><Icon size={18} /></span><div><strong>{notice.title}</strong><p>{notice.body}</p></div><span className="notification-time">{L[notice.time]}</span><Button aria-label={L.markRead} variant="ghost" size="icon" onClick={() => markNotice(notice.id)} disabled={notice.read}><Check size={15} /></Button></article>; })}{!state.notices.length && <p className="empty-note">{L.noNotifications}</p>}</div></main>}
 
       {panel === "chat" && <main className="page-shell interior-page"><div className="dashboard-intro"><div><div className="eyebrow">AQUI, AS CONVERSAS SÃO TUAS</div><h1>{L.chatTitle}</h1></div><MessageCircle className="chat-heading-icon" size={23} /></div>{conversation ? <section className="chat-layout"><aside className="chat-sidebar"><div className="chat-sidebar-title">{L.messages}</div>{conversations.map((item) => <button key={item.id} className={`chat-person ${activeConversation === item.id ? "active" : ""}`} onClick={() => setActiveConversation(item.id)}><span className="chat-avatar">{initials(item.peer)}</span><span><b>{item.peer}</b><small>{item.listing.title}</small></span><span className="chat-online-dot" /></button>)}</aside><div className="chat-window"><div className="chat-item"><img src={conversation.listing.image} alt={conversation.listing.title} width={42} height={42} /><div><strong>{conversation.peer}</strong><span>{conversation.listing.title}</span></div><button aria-label={L.details} onClick={() => openDetail(conversation.listing)}><MoreHorizontal size={19} /></button></div><div className="chat-secure-note"><LockKeyhole size={13} />{L.safeTrade}</div><div className="chat-bubbles">{conversation.messages.map((message) => <div key={message.id} className={`chat-message ${message.mine ? "mine" : "theirs"}`}><span>{message.body}</span><small>{message.mine ? (lang === "pt" ? "Tu" : "You") : message.sender} · 14:32</small></div>)}</div>{conversation.offer && <div className="offer-summary"><TrendingDown size={15} />{L.offer}: <strong>{money(conversation.offer)}</strong><span>{lang === "pt" ? "Proposta enviada" : "Offer sent"}</span></div>}<form className="chat-composer" onSubmit={postMessage}><button type="button" className="chat-attach" aria-label={L.addPhoto} onClick={() => { notify(lang === "pt" ? "O envio de fotografias será integrado com o armazenamento no serviço final." : "Photo sharing connects to storage in the final service.", false); }}><Camera size={17} /></button><Input aria-label={L.messagePlaceholder} value={messageDraft} onChange={(event) => setMessageDraft(event.target.value)} placeholder={L.messagePlaceholder} maxLength={2000} /><Button type="submit" aria-label={L.sendOffer}><Send size={16} /></Button></form></div></section> : <section className="no-chat"><span className="no-chat-icon"><MessageCircle size={22} /></span><h2>{L.chatTitle}</h2><p>{L.noChats}</p><Button variant="outline" onClick={() => navigate("search")}>{L.explore}<ArrowRight size={14} /></Button></section>}</main>}
 

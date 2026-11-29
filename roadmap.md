@@ -1,8 +1,11 @@
 # REUSA AO
-- [ ] Implementar marketplace responsivo, tema e idioma PT/EN
+- [ ] Corrigir login por email/palavra-passe (comprador e vendedor): "Não foi possível entrar. Verifica o email e a palavra-passe."
+- [ ] Corrigir escrita nos campos do formulário de entrar/registar (só Google e Lovable funcionam)
+- [ ] Login só entra se a conta já existir; mensagem clara quando não existe
+- [ ] Fotos e vídeo de um anúncio novo têm de sobreviver à atualização da página
+- [ ] Publicar o anúncio em 6 etapas (hoje são 3)
+- [ ] Administração: gerir disputas e mostrar o registo de todas as ações
+- [ ] Selos de confiança Bronze, Prata, Ouro e Diamante
+- [x] Notificações marcáveis: marcar cada linha, contador de não lidas, estado guardado
 - [x] Garantir resultados em todas as categorias e limpar filtros herdados ao trocar de categoria
-- [ ] Construir fluxos navegáveis de comprador, vendedor, passaporte, Cofre e moderação
-- [ ] Validar formulários e interações; testar no preview e completar metadados
-- [ ] Ligar verificação de e-mail por palavra-passe no Lovable Cloud
 - [x] Separar comprador/vendedor/visitante/admin, vídeo do produto, chat, compra até ao comprovativo, taxa configurável, código em 4 caixas
-- [ ] Restantes itens do prompt mestre: anúncio em 6 etapas, disputas no admin, auditoria, selos Bronze→Diamante, notificações marcáveis
