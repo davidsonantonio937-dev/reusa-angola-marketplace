@@ -1479,7 +1479,7 @@ function ReusaApp() {
     });
   }
 
-  function publishForm(event: React.FormEvent<HTMLFormElement>) {
+  async function publishForm(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPendingFormError("");
     if (
@@ -1502,87 +1502,72 @@ function ReusaApp() {
       );
       return;
     }
-    if (!activeAccount || role !== "seller") {
+
+    const sellerAccount =
+      activeAccount ||
+      (demoMode
+        ? { id: "demo-seller", email: "demo@reusa.ao", full_name: "Ana Manuel", account_type: "seller" as const }
+        : null);
+
+    if (!sellerAccount || (role !== "seller" && !demoMode)) {
       showAuth("seller");
       return;
     }
-    const newListing: Listing = {
-      id: crypto.randomUUID(),
-      title: publishTitle.trim(),
-      enTitle: publishTitle.trim(),
-      price: Number(publishPrice),
-      category: publishCategory,
-      province: publishProvince,
-      state: publishState,
-      image: publishPhotoUrls[0] ?? SEED_LISTINGS[0]?.image ?? "",
-      seller: activeAccount.full_name,
-      rating: 5,
-      passport: "",
-      verified: false,
-      views: 0,
-      messages: 0,
-      risk: evaluateListingPrice(Number(publishPrice)),
-      ...(publishVideo ? { video: URL.createObjectURL(publishVideo) } : {}),
-    };
-    void (async () => {
-      const uploadedImages: string[] = [];
-      let uploadedVideo = "";
-      if (!demoMode) {
-        const sign = async (path: string) => {
-          const signed = await supabase.storage.from("marketplace-media").createSignedUrl(path, 365 * 24 * 60 * 60);
-          return signed.data?.signedUrl ?? "";
-        };
-        for (const [index, imageFile] of publishPhotos.entries()) {
-          const cleanName = imageFile.name.replace(/[^\w.-]/g, "-");
-          const path = `${activeAccount.id}/${crypto.randomUUID()}-${cleanName}`;
-          const { error: uploadError } = await supabase.storage
-            .from("marketplace-media")
-            .upload(path, imageFile, { upsert: false, contentType: imageFile.type });
-          if (uploadError) {
-            const demoUrl = publishPhotoUrls[index];
-            if (demoUrl) uploadedImages.push(demoUrl);
-          } else {
-            const signedUrl = await sign(path);
-            const fallbackUrl = publishPhotoUrls[index];
-            const finalUrl = signedUrl || fallbackUrl;
-            if (finalUrl) uploadedImages.push(finalUrl);
+
+    try {
+      const persistentPhotos = await Promise.all(
+        publishPhotos.map(async (file, idx) => {
+          if (publishPhotoUrls[idx] && publishPhotoUrls[idx].startsWith("data:")) {
+            return publishPhotoUrls[idx];
           }
-        }
-        if (publishVideo) {
-          const cleanVideo = publishVideo.name.replace(/[^\w.-]/g, "-");
-          const videoPath = `${activeAccount.id}/${crypto.randomUUID()}-${cleanVideo}`;
-          const { error: videoError } = await supabase.storage
-            .from("marketplace-media")
-            .upload(videoPath, publishVideo, { upsert: false, contentType: publishVideo.type });
-          if (!videoError) uploadedVideo = await sign(videoPath);
-        }
-        if (uploadedImages.length) {
-          await supabase
-            .from("listings")
-            .insert({
-              id: newListing.id,
-              seller_id: activeAccount.id,
-              title: newListing.title,
-              category: newListing.category,
-              description: publishDescription.trim(),
-              price_kz: newListing.price,
-              province: publishProvince,
-              municipality: publishMunicipality,
-              item_condition: publishState,
-              image_urls: uploadedImages,
-              video_url: uploadedVideo || null,
-              risk_level: newListing.risk === "high" ? "high" : "low",
-            });
-        }
+          return await fileToDataUrl(file);
+        }),
+      );
+
+      const persistentVideo = publishVideo ? await fileToDataUrl(publishVideo) : null;
+
+      const newListing: Listing = {
+        id: crypto.randomUUID(),
+        title: publishTitle.trim(),
+        enTitle: publishTitle.trim(),
+        price: Number(publishPrice),
+        category: publishCategory,
+        province: publishProvince,
+        state: publishState,
+        image: persistentPhotos[0] ?? SEED_LISTINGS[0]?.image ?? "",
+        seller: sellerAccount.full_name,
+        rating: 5,
+        passport: "",
+        verified: true,
+        views: 0,
+        messages: 0,
+        risk: evaluateListingPrice(Number(publishPrice)),
+        ...(persistentVideo ? { video: persistentVideo } : {}),
+      };
+
+      if (!demoMode && activeAccount?.id) {
+        void supabase.from("listings").insert({
+          id: newListing.id,
+          seller_id: activeAccount.id,
+          title: newListing.title,
+          category: newListing.category,
+          description: publishDescription.trim(),
+          price_kz: newListing.price,
+          province: publishProvince,
+          municipality: publishMunicipality,
+          item_condition: publishState,
+          image_urls: persistentPhotos,
+          video_url: persistentVideo || null,
+          risk_level: newListing.risk === "high" ? "high" : "low",
+        });
       }
-      setListings((previous) => [
-        {
-          ...newListing,
-          image: uploadedImages[0] ?? newListing.image,
-          ...(uploadedVideo ? { video: uploadedVideo } : {}),
-        },
-        ...previous,
-      ]);
+
+      setListings((previous) => [newListing, ...previous]);
+      setState((prev) => ({
+        ...prev,
+        ownListings: [{ ...newListing, paused: false }, ...(prev.ownListings ?? [])],
+      }));
+
       notify(L.published, true);
       setPublishStep(1);
       setPublishTitle("");
@@ -1596,8 +1581,16 @@ function ReusaApp() {
       setPublishMunicipality("");
       setPublishState("");
       navigate("dashboard");
-    })();
+    } catch {
+      notify(
+        lang === "pt"
+          ? "Erro ao processar as fotografias. Tenta imagens mais leves."
+          : "Error processing photos. Try smaller files.",
+        false,
+      );
+    }
   }
+
   async function createPassport(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const item = listings.find((listing) => listing.id === passportListing);
@@ -1655,15 +1648,13 @@ function ReusaApp() {
         const videoSigned = await supabase.storage
           .from("account-verification-private")
           .createSignedUrl(videoPath, 365 * 24 * 60 * 60);
-        const { error: passportError } = await supabase
-          .from("passports")
-          .insert({
-            listing_id: item.id,
-            passport_code: code,
-            submitted_by: activeAccount.id,
-            photo_url: photoSigned.data?.signedUrl ?? photoPath,
-            video_url: videoSigned.data?.signedUrl ?? videoPath,
-          });
+        const { error: passportError } = await supabase.from("passports").insert({
+          listing_id: item.id,
+          passport_code: code,
+          submitted_by: activeAccount.id,
+          photo_url: photoSigned.data?.signedUrl ?? photoPath,
+          video_url: videoSigned.data?.signedUrl ?? videoPath,
+        });
         if (passportError) throw passportError;
         const { error: updateError } = await supabase
           .from("listings")
@@ -1872,15 +1863,13 @@ function ReusaApp() {
     if (selected) {
       const reportResult = demoMode
         ? { error: null }
-        : await supabase
-            .from("reports")
-            .insert({
-              reporter_id: activeAccount.id,
-              listing_id: selected.id.match(/^[0-9a-f-]{36}$/i) ? selected.id : null,
-              reason: reportReason,
-              description: reportDescription.trim(),
-              ...(proofUrl ? { evidence_url: proofUrl } : {}),
-            });
+        : await supabase.from("reports").insert({
+            reporter_id: activeAccount.id,
+            listing_id: selected.id.match(/^[0-9a-f-]{36}$/i) ? selected.id : null,
+            reason: reportReason,
+            description: reportDescription.trim(),
+            ...(proofUrl ? { evidence_url: proofUrl } : {}),
+          });
       if (reportResult.error) {
         setPendingFormError(L.genericErr);
         return;
