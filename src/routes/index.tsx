@@ -1123,28 +1123,39 @@ function ReusaApp() {
   }, [dark, hydrated]);
   React.useEffect(() => {
     if (hydrated) {
-      localStorage.setItem("reusa-language", lang);
-      localStorage.setItem("reusa-demo-state", JSON.stringify(state));
+      try {
+        localStorage.setItem("reusa-language", lang);
+        localStorage.setItem("reusa-demo-state", JSON.stringify(state));
+      } catch {}
     }
   }, [lang, state, hydrated]);
   React.useEffect(() => {
-    if (hydrated)
-      localStorage.setItem(
-        "reusa-demo-listings",
-        JSON.stringify(listings.filter((item) => !SEED_LISTINGS.some((sample) => sample.id === item.id))),
-      );
+    if (hydrated) {
+      try {
+        localStorage.setItem(
+          "reusa-demo-listings",
+          JSON.stringify(listings.filter((item) => !SEED_LISTINGS.some((sample) => sample.id === item.id))),
+        );
+      } catch {}
+    }
   }, [listings, hydrated]);
   React.useEffect(() => {
-    if (hydrated) localStorage.setItem("reusa-demo-conversations", JSON.stringify(conversations));
+    if (hydrated) {
+      try {
+        localStorage.setItem("reusa-demo-conversations", JSON.stringify(conversations));
+      } catch {}
+    }
   }, [conversations, hydrated]);
   React.useEffect(() => {
     if (!hydrated) return;
-    const shareSafeOrders = orders.map(({ code, receipt, ...order }) => {
-      void code;
-      void receipt;
-      return { ...order, ...(order.status === "awaiting_release_code" ? { status: "held_in_vault" } : {}) };
-    });
-    localStorage.setItem("reusa-demo-orders", JSON.stringify(shareSafeOrders));
+    try {
+      const shareSafeOrders = orders.map(({ code, receipt, ...order }) => {
+        void code;
+        void receipt;
+        return { ...order, ...(order.status === "awaiting_release_code" ? { status: "held_in_vault" } : {}) };
+      });
+      localStorage.setItem("reusa-demo-orders", JSON.stringify(shareSafeOrders));
+    } catch {}
   }, [orders, hydrated]);
 
   const L = { ...translations[lang], ...screenTranslations[lang] };
