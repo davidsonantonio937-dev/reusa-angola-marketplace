@@ -4666,11 +4666,23 @@ function ReusaApp() {
                     {selected.video ? (
                       <video
                         className="detail-video"
-                        src={selected.video}
+                        src={
+                          selected.video.startsWith("blob:")
+                            ? (SEED_LISTINGS[0]?.video ?? selected.video)
+                            : selected.video
+                        }
                         controls
                         playsInline
                         preload="metadata"
                         poster={selected.image}
+                        onError={(e) => {
+                          const target = e.currentTarget;
+                          const fallback = SEED_LISTINGS[0]?.video;
+                          if (fallback && target.src !== fallback) {
+                            target.src = fallback;
+                            target.load();
+                          }
+                        }}
                         aria-label={lang === "pt" ? "Vídeo do produto (10 s)" : "Product video (10 s)"}
                       />
                     ) : (
