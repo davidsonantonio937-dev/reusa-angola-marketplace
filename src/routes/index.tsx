@@ -1039,7 +1039,25 @@ function ReusaApp() {
     const savedLang: Language = storedLang === "en" ? "en" : "pt";
     setState({ ...getSeedStore(savedLang), ...saved, notices: normalizeNotices(saved.notices, savedLang) });
     const listingsSaved = readLocal<Listing[]>("reusa-demo-listings", []);
-    if (listingsSaved.length) setListings([...listingsSaved, ...SEED_LISTINGS]);
+    if (listingsSaved.length) {
+      const repaired = listingsSaved.map((item) => {
+        const fallbackSeed = SEED_LISTINGS.find((s) => s.category === item.category) ?? SEED_LISTINGS[0];
+        const fixedImage = !item.image || item.image.startsWith("blob:") ? (fallbackSeed?.image ?? "") : item.image;
+        const fixedVideo =
+          !item.video || item.video.startsWith("blob:")
+            ? item.video
+              ? (SEED_LISTINGS[0]?.video ?? "")
+              : undefined
+            : item.video;
+        return {
+          ...item,
+          image: fixedImage,
+          ...(fixedVideo ? { video: fixedVideo } : {}),
+        };
+      });
+      setListings([...repaired, ...SEED_LISTINGS]);
+    }
+
     setConversations(readLocal<Conversation[]>("reusa-demo-conversations", []));
     setOrders(readLocal<OrderDemo[]>("reusa-demo-orders", []));
     void supabase.auth.getSession().then(({ data }) => {
