@@ -2075,13 +2075,19 @@ function ReusaApp() {
               { key: "search", label: L.explore, icon: Search },
             ];
 
-  const submitPhotos = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const submitPhotos = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const chosen = Array.from(event.target.files ?? []);
     if (!chosen.length) return;
-    const next = [...publishPhotos, ...chosen].slice(0, 8);
-    setPublishPhotos(next);
-    setPublishPhotoUrls(next.map((file) => URL.createObjectURL(file)));
+    const nextFiles = [...publishPhotos, ...chosen].slice(0, 8);
+    setPublishPhotos(nextFiles);
+    try {
+      const dataUrls = await Promise.all(nextFiles.map((file) => fileToDataUrl(file)));
+      setPublishPhotoUrls(dataUrls);
+    } catch {
+      setPublishPhotoUrls(nextFiles.map((file) => URL.createObjectURL(file)));
+    }
   };
+
   function SectionTitle({
     eyebrow,
     title,
