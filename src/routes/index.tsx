@@ -1140,7 +1140,13 @@ function ReusaApp() {
     if (hydrated) {
       try {
         localStorage.setItem("reusa-language", lang);
-        localStorage.setItem("reusa-demo-state", JSON.stringify(state));
+        localStorage.setItem(
+          "reusa-demo-state",
+          JSON.stringify({
+            ...state,
+            ownListings: state.ownListings?.map((item) => ({ ...item, video: undefined })),
+          }),
+        );
       } catch {}
     }
   }, [lang, state, hydrated]);
@@ -1149,11 +1155,16 @@ function ReusaApp() {
       try {
         localStorage.setItem(
           "reusa-demo-listings",
-          JSON.stringify(listings.filter((item) => !SEED_LISTINGS.some((sample) => sample.id === item.id))),
+          JSON.stringify(
+            listings
+              .filter((item) => !SEED_LISTINGS.some((sample) => sample.id === item.id))
+              .map((item) => ({ ...item, video: undefined })),
+          ),
         );
       } catch {}
     }
   }, [listings, hydrated]);
+
   React.useEffect(() => {
     if (hydrated) {
       try {
