@@ -1676,7 +1676,7 @@ function ReusaApp() {
       };
 
       if (publishVideo) {
-        await saveVideoToIndexedDB(newListing.id, publishVideo);
+        void saveVideoToIndexedDB(newListing.id, publishVideo);
       }
 
       if (!demoMode && activeAccount?.id) {
