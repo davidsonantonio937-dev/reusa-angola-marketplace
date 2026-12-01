@@ -1694,6 +1694,7 @@ function ReusaApp() {
         id: crypto.randomUUID(),
         title: publishTitle.trim(),
         enTitle: publishTitle.trim(),
+        description: publishDescription.trim(),
         price: Number(publishPrice),
         category: publishCategory,
         province: publishProvince,
@@ -1719,7 +1720,7 @@ function ReusaApp() {
           seller_id: activeAccount.id,
           title: newListing.title,
           category: newListing.category,
-          description: publishDescription.trim(),
+          description: newListing.description ?? "",
           price_kz: newListing.price,
           province: publishProvince,
           municipality: publishMunicipality,
@@ -4877,9 +4878,9 @@ function ReusaApp() {
                       </div>
                     )}
                     <p className="detail-description">
-                      {lang === "pt"
+                      {selected.description ?? (lang === "pt"
                         ? "Em bom estado de conservação. Testado e funcional. Compra tranquila com entrega a combinar em local público."
-                        : "Well cared for and fully tested. Arrange a safe handover in a public place."}
+                        : "Well cared for and fully tested. Arrange a safe handover in a public place.")}
                     </p>
                     {selected.passport && (
                       <button className="passport-detail-row" onClick={() => navigate("passport")}>

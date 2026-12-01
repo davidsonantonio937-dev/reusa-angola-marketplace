@@ -694,7 +694,7 @@
 .risk-notice strong { font-size: 9px; }
 .risk-notice span { color: var(--foreground); font-size: 8px; line-height: 1.6; }
 .danger-notice { background: color-mix(in oklch, var(--reusa-rose) 64%, var(--card)); color: var(--destructive); }
-.detail-description { color: var(--muted-foreground); font-size: 9px; line-height: 1.75; }
+.detail-description { color: var(--muted-foreground); font-size: 9px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
 .passport-detail-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 0; border-block: 1px solid var(--border); background: transparent; color: var(--foreground); cursor: pointer; }
 .passport-detail-row > span { display: flex; align-items: center; flex: 1; gap: 6px; font-size: 9px; }
 .passport-detail-row > strong { color: var(--reusa-success); font-size: 9px; }

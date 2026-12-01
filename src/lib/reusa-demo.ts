@@ -9,6 +9,7 @@ export type Listing = {
   id: string;
   title: string;
   enTitle: string;
+  description?: string;
   price: number;
   category: string;
   province: string;
