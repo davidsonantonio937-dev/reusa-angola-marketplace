@@ -1505,17 +1505,27 @@ function ReusaApp() {
   function saveVideoToIndexedDB(id: string, file: File): Promise<void> {
     return new Promise((resolve) => {
       try {
-        const req = indexedDB.open("reusa-videos-db", 1);
+        const req = indexedDB.open("reusa-media-v2", 1);
         req.onupgradeneeded = () => {
-          const db = req.result;
-          if (!db.objectStoreNames.contains("videos")) db.createObjectStore("videos");
+          try {
+            const db = req.result;
+            if (!db.objectStoreNames.contains("videos")) db.createObjectStore("videos");
+          } catch {}
         };
         req.onsuccess = () => {
-          const db = req.result;
-          const tx = db.transaction("videos", "readwrite");
-          tx.objectStore("videos").put(file, id);
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => resolve();
+          try {
+            const db = req.result;
+            if (!db.objectStoreNames.contains("videos")) {
+              resolve();
+              return;
+            }
+            const tx = db.transaction("videos", "readwrite");
+            tx.objectStore("videos").put(file, id);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch {
+            resolve();
+          }
         };
         req.onerror = () => resolve();
       } catch {
@@ -1527,20 +1537,33 @@ function ReusaApp() {
   function getVideoFromIndexedDB(id: string): Promise<string | null> {
     return new Promise((resolve) => {
       try {
-        const req = indexedDB.open("reusa-videos-db", 1);
+        const req = indexedDB.open("reusa-media-v2", 1);
+        req.onupgradeneeded = () => {
+          try {
+            const db = req.result;
+            if (!db.objectStoreNames.contains("videos")) db.createObjectStore("videos");
+          } catch {}
+        };
         req.onsuccess = () => {
-          const db = req.result;
-          if (!db.objectStoreNames.contains("videos")) return resolve(null);
-          const tx = db.transaction("videos", "readonly");
-          const getReq = tx.objectStore("videos").get(id);
-          getReq.onsuccess = () => {
-            if (getReq.result instanceof Blob) {
-              resolve(URL.createObjectURL(getReq.result));
-            } else {
+          try {
+            const db = req.result;
+            if (!db.objectStoreNames.contains("videos")) {
               resolve(null);
+              return;
             }
-          };
-          getReq.onerror = () => resolve(null);
+            const tx = db.transaction("videos", "readonly");
+            const getReq = tx.objectStore("videos").get(id);
+            getReq.onsuccess = () => {
+              if (getReq.result instanceof Blob) {
+                resolve(URL.createObjectURL(getReq.result));
+              } else {
+                resolve(null);
+              }
+            };
+            getReq.onerror = () => resolve(null);
+          } catch {
+            resolve(null);
+          }
         };
         req.onerror = () => resolve(null);
       } catch {
