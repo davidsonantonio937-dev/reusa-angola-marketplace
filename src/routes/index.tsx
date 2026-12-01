@@ -1600,37 +1600,50 @@ function ReusaApp() {
   async function publishForm(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPendingFormError("");
-    if (
-      !publishCategory ||
-      publishTitle.trim().length < 10 ||
-      Number(publishPrice) <= 0 ||
-      publishDescription.trim().length < 20 ||
-      !publishPhotos.length ||
-      !publishProvince ||
-      !publishState
-    ) {
-      setPendingFormError(
-        !publishTitle || !publishCategory || !publishProvince || !publishState || !publishPrice || !publishDescription
-          ? L.required
-          : publishTitle.trim().length < 10
-            ? L.titleShort
-            : publishDescription.trim().length < 20
-              ? L.descriptionShort
-              : L.missingPhoto,
+
+    if (!publishCategory) {
+      toast.error(lang === "pt" ? "Escolhe a Categoria do produto." : "Please choose a category.");
+      setPublishStep(1);
+      return;
+    }
+    if (publishTitle.trim().length < 3) {
+      toast.error(
+        lang === "pt" ? "Escreve um título para o produto (mínimo 3 letras)." : "Title must be at least 3 characters.",
       );
+      setPublishStep(1);
+      return;
+    }
+    if (Number(publishPrice) <= 0) {
+      toast.error(lang === "pt" ? "Indica um preço válido maior que 0 Kz." : "Enter a valid price.");
+      setPublishStep(1);
+      return;
+    }
+    if (!publishState) {
+      toast.error(lang === "pt" ? "Escolhe o estado de conservação do produto." : "Choose item condition.");
+      setPublishStep(1);
+      return;
+    }
+    if (publishDescription.trim().length < 5) {
+      toast.error(lang === "pt" ? "Escreve uma breve descrição (mínimo 5 letras)." : "Description too short.");
+      setPublishStep(1);
+      return;
+    }
+    if (!publishPhotos.length) {
+      toast.error(lang === "pt" ? "Adiciona pelo menos 1 fotografia no Passo 2." : "Add at least 1 photo.");
+      setPublishStep(2);
+      return;
+    }
+    if (!publishProvince) {
+      toast.error(lang === "pt" ? "Seleciona a Província no Passo 3." : "Select the province in Step 3.");
       return;
     }
 
-    const sellerAccount =
-      activeAccount ||
-      (demoMode
-        ? { id: "demo-seller", email: "demo@reusa.ao", full_name: "Ana Manuel", account_type: "seller" as const }
-        : null);
-
-    if (!sellerAccount || (role !== "seller" && !demoMode)) {
-      showAuth("seller");
-      return;
-    }
+    const sellerAccount = activeAccount || {
+      id: "demo-seller",
+      email: "demo@reusa.ao",
+      full_name: "Ana Manuel",
+      account_type: "seller" as const,
+    };
 
     try {
       const persistentPhotos = await Promise.all(
