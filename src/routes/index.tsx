@@ -1499,7 +1499,7 @@ function ReusaApp() {
     navigate("home");
     toast.success(L.signOut);
   }
-    function saveVideoToIndexedDB(id: string, file: File): Promise<void> {
+  function saveVideoToIndexedDB(id: string, file: File): Promise<void> {
     return new Promise((resolve) => {
       try {
         const req = indexedDB.open("reusa-videos-db", 1);
@@ -4711,7 +4711,15 @@ function ReusaApp() {
                       </span>
                     </button>
                     {selected.video ? (
-                     
+                      <video
+                        className="detail-video"
+                        src={selected.video}
+                        controls
+                        playsInline
+                        preload="metadata"
+                        poster={selected.image}
+                        aria-label={lang === "pt" ? "Vídeo do produto (10 s)" : "Product video (10 s)"}
+                      />
                     ) : (
                       <p className="auth-note">
                         {lang === "pt" ? "Este anúncio ainda não tem vídeo." : "This listing has no video yet."}
