@@ -1663,6 +1663,10 @@ function ReusaApp() {
         ...(persistentVideo ? { video: persistentVideo } : {}),
       };
 
+      if (publishVideo) {
+        await saveVideoToIndexedDB(newListing.id, publishVideo);
+      }
+
       if (!demoMode && activeAccount?.id) {
         void supabase.from("listings").insert({
           id: newListing.id,
