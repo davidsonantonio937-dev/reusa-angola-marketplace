@@ -1043,12 +1043,8 @@ function ReusaApp() {
       const repaired = listingsSaved.map((item) => {
         const fallbackSeed = SEED_LISTINGS.find((s) => s.category === item.category) ?? SEED_LISTINGS[0];
         const fixedImage = !item.image || item.image.startsWith("blob:") ? (fallbackSeed?.image ?? "") : item.image;
-        const fixedVideo =
-          !item.video || item.video.startsWith("blob:")
-            ? item.video
-              ? (SEED_LISTINGS[0]?.video ?? "")
-              : undefined
-            : item.video;
+        const fixedVideo = !item.video || item.video.startsWith("blob:") ? undefined : item.video;
+
         return {
           ...item,
           image: fixedImage,
@@ -1309,7 +1305,13 @@ function ReusaApp() {
     setDetailGallery(item.image);
     setPanelDetailTab(fromProfile ? "seller" : "details");
     setModal(fromProfile ? "profile" : "detail");
+    void getVideoFromIndexedDB(item.id).then((storedVideo) => {
+      if (storedVideo) {
+        setSelected((prev) => (prev && prev.id === item.id ? { ...prev, video: storedVideo } : prev));
+      }
+    });
   }
+
   function openProfile(item: Listing) {
     openDetail(item, true);
   }
