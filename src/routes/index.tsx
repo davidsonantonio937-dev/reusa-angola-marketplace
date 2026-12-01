@@ -3157,25 +3157,42 @@ function ReusaApp() {
                   : (event) => {
                       event.preventDefault();
                       setPendingFormError("");
-                      if (
-                        publishStep === 1 &&
-                        (!publishCategory ||
-                          publishTitle.trim().length < 10 ||
-                          Number(publishPrice) <= 0 ||
-                          publishDescription.trim().length < 20 ||
-                          !publishState)
-                      ) {
-                        setPendingFormError(
-                          !publishTitle || !publishCategory || !publishPrice || !publishDescription || !publishState
-                            ? L.required
-                            : publishTitle.trim().length < 10
-                              ? L.titleShort
-                              : L.descriptionShort,
-                        );
-                        return;
+                      if (publishStep === 1) {
+                        if (!publishCategory) {
+                          toast.error(lang === "pt" ? "Escolhe a Categoria do produto." : "Please choose a category.");
+                          return;
+                        }
+                        if (publishTitle.trim().length < 3) {
+                          toast.error(
+                            lang === "pt"
+                              ? "Escreve um título para o produto (mínimo 3 letras)."
+                              : "Title must be at least 3 characters.",
+                          );
+                          return;
+                        }
+                        if (Number(publishPrice) <= 0) {
+                          toast.error(
+                            lang === "pt" ? "Indica um preço válido maior que 0 Kz." : "Enter a valid price.",
+                          );
+                          return;
+                        }
+                        if (!publishState) {
+                          toast.error(
+                            lang === "pt" ? "Escolhe o estado de conservação do produto." : "Choose item condition.",
+                          );
+                          return;
+                        }
+                        if (publishDescription.trim().length < 3) {
+                          toast.error(
+                            lang === "pt" ? "Escreve uma breve descrição (mínimo 3 letras)." : "Description too short.",
+                          );
+                          return;
+                        }
                       }
                       if (publishStep === 2 && !publishPhotos.length) {
-                        setPendingFormError(L.missingPhoto);
+                        toast.error(
+                          lang === "pt" ? "Adiciona pelo menos 1 fotografia para continuar." : "Add at least 1 photo.",
+                        );
                         return;
                       }
                       setPublishStep((value) => value + 1);
