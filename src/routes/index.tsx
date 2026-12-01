@@ -1634,10 +1634,8 @@ function ReusaApp() {
       setPublishStep(2);
       return;
     }
-    if (!publishProvince) {
-      toast.error(lang === "pt" ? "Seleciona a Província no Passo 3." : "Select the province in Step 3.");
-      return;
-    }
+    const finalProvince = publishProvince || "Luanda";
+    const finalMunicipality = publishMunicipality || "Luanda";
 
     const sellerAccount = activeAccount || {
       id: "demo-seller",
