@@ -1499,6 +1499,53 @@ function ReusaApp() {
     navigate("home");
     toast.success(L.signOut);
   }
+    function saveVideoToIndexedDB(id: string, file: File): Promise<void> {
+    return new Promise((resolve) => {
+      try {
+        const req = indexedDB.open("reusa-videos-db", 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains("videos")) db.createObjectStore("videos");
+        };
+        req.onsuccess = () => {
+          const db = req.result;
+          const tx = db.transaction("videos", "readwrite");
+          tx.objectStore("videos").put(file, id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        };
+        req.onerror = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+  }
+
+  function getVideoFromIndexedDB(id: string): Promise<string | null> {
+    return new Promise((resolve) => {
+      try {
+        const req = indexedDB.open("reusa-videos-db", 1);
+        req.onsuccess = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains("videos")) return resolve(null);
+          const tx = db.transaction("videos", "readonly");
+          const getReq = tx.objectStore("videos").get(id);
+          getReq.onsuccess = () => {
+            if (getReq.result instanceof Blob) {
+              resolve(URL.createObjectURL(getReq.result));
+            } else {
+              resolve(null);
+            }
+          };
+          getReq.onerror = () => resolve(null);
+        };
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+
   function fileToDataUrl(file: File): Promise<string> {
     return new Promise((resolve) => {
       if (file.type.startsWith("image/")) {
@@ -4664,27 +4711,7 @@ function ReusaApp() {
                       </span>
                     </button>
                     {selected.video ? (
-                      <video
-                        className="detail-video"
-                        src={
-                          selected.video.startsWith("blob:")
-                            ? (SEED_LISTINGS[0]?.video ?? selected.video)
-                            : selected.video
-                        }
-                        controls
-                        playsInline
-                        preload="metadata"
-                        poster={selected.image}
-                        onError={(e) => {
-                          const target = e.currentTarget;
-                          const fallback = SEED_LISTINGS[0]?.video;
-                          if (fallback && target.src !== fallback) {
-                            target.src = fallback;
-                            target.load();
-                          }
-                        }}
-                        aria-label={lang === "pt" ? "Vídeo do produto (10 s)" : "Product video (10 s)"}
-                      />
+                     
                     ) : (
                       <p className="auth-note">
                         {lang === "pt" ? "Este anúncio ainda não tem vídeo." : "This listing has no video yet."}
