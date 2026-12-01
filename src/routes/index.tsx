@@ -990,8 +990,9 @@ function ReusaApp() {
   const [publishTitle, setPublishTitle] = React.useState("");
   const [publishPrice, setPublishPrice] = React.useState("");
   const [publishDescription, setPublishDescription] = React.useState("");
-  const [publishProvince, setPublishProvince] = React.useState("");
-  const [publishMunicipality, setPublishMunicipality] = React.useState("");
+  const [publishProvince, setPublishProvince] = React.useState("Luanda");
+  const [publishMunicipality, setPublishMunicipality] = React.useState("Luanda");
+
   const [publishState, setPublishState] = React.useState("");
   const [publishPhotos, setPublishPhotos] = React.useState<File[]>([]);
   const [publishPhotoUrls, setPublishPhotoUrls] = React.useState<string[]>([]);
