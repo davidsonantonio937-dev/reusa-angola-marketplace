@@ -1,8 +1,6 @@
 import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { getActiveListings } from "@/lib/reusa-listings.functions";
-import { belongsToSeller, mergeCloudListings } from "@/lib/reusa-listings";
+
 import marketplaceBanner from "@/assets/reusa-marketplace-banner.jpg";
 import {
   ArrowDown,
@@ -94,7 +92,9 @@ const activeListingsQuery = queryOptions({
 
 export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(activeListingsQuery),
-  errorComponent: ({ error }) => <div role="alert">{error instanceof Error ? error.message : "Não foi possível carregar os anúncios."}</div>,
+  errorComponent: ({ error }) => (
+    <div role="alert">{error instanceof Error ? error.message : "Não foi possível carregar os anúncios."}</div>
+  ),
   notFoundComponent: () => <div>REUSA AO — Página não encontrada.</div>,
   head: () => ({
     meta: [
@@ -1130,9 +1130,9 @@ function ReusaApp() {
   React.useEffect(() => {
     if (!activeAccount || demoMode) return;
     const account = activeAccount;
-    setListings((current) => current.map((item) =>
-      item.sellerId === account.id ? { ...item, seller: account.full_name } : item,
-    ));
+    setListings((current) =>
+      current.map((item) => (item.sellerId === account.id ? { ...item, seller: account.full_name } : item)),
+    );
   }, [activeAccount, demoMode, cloudListings]);
 
   React.useEffect(() => {
@@ -1758,9 +1758,12 @@ function ReusaApp() {
           risk_level: newListing.risk === "high" ? "high" : "low",
         });
         if (error) {
-          notify(lang === "pt"
-            ? "Não foi possível guardar o anúncio. Os campos continuam preenchidos; tenta publicar novamente."
-            : "The listing could not be saved. Your form is intact; please try publishing again.", false);
+          notify(
+            lang === "pt"
+              ? "Não foi possível guardar o anúncio. Os campos continuam preenchidos; tenta publicar novamente."
+              : "The listing could not be saved. Your form is intact; please try publishing again.",
+            false,
+          );
           return;
         }
         queryClient.setQueryData(activeListingsQuery.queryKey, (previous: Listing[] | undefined) =>
@@ -1811,7 +1814,11 @@ function ReusaApp() {
       return;
     }
     if (!passportVideo) {
-      toast.error(lang === "pt" ? "Adiciona o vídeo de verificação (pelo menos 10 segundos)." : "Please add the verification video.");
+      toast.error(
+        lang === "pt"
+          ? "Adiciona o vídeo de verificação (pelo menos 10 segundos)."
+          : "Please add the verification video.",
+      );
       return;
     }
 
@@ -1849,10 +1856,11 @@ function ReusaApp() {
     }
 
     try {
-      const categoryCode = (item.category || "ITEM")
-        .toUpperCase()
-        .replace(/[^A-Z]/g, "")
-        .slice(0, 6) || "AO";
+      const categoryCode =
+        (item.category || "ITEM")
+          .toUpperCase()
+          .replace(/[^A-Z]/g, "")
+          .slice(0, 6) || "AO";
       const code = `AO-${categoryCode}-${String(Date.now()).slice(-4)}`;
 
       // Se for vendedor real, sincroniza na base de dados de forma protegida
@@ -1882,10 +1890,7 @@ function ReusaApp() {
               passport_code: code,
             });
           } else {
-            await supabase
-              .from("listings")
-              .update({ passport_code: code })
-              .eq("id", item.id);
+            await supabase.from("listings").update({ passport_code: code }).eq("id", item.id);
           }
         } catch {
           // Mantém a criação operacional mesmo se a ligação à rede oscilar
@@ -2259,9 +2264,12 @@ function ReusaApp() {
   ]);
   const favorites = listings.filter((item) => state.favorites.includes(item.id));
   const userListings = activeAccount
-    ? listings.filter(
-        (item) =>
-          belongsToSeller(item, activeAccount, state.ownListings.map((ownListing) => ownListing.id)),
+    ? listings.filter((item) =>
+        belongsToSeller(
+          item,
+          activeAccount,
+          state.ownListings.map((ownListing) => ownListing.id),
+        ),
       )
     : [];
   const userOrders = activeAccount
@@ -4915,9 +4923,10 @@ function ReusaApp() {
                       </div>
                     )}
                     <p className="detail-description">
-                      {selected.description ?? (lang === "pt"
-                        ? "Em bom estado de conservação. Testado e funcional. Compra tranquila com entrega a combinar em local público."
-                        : "Well cared for and fully tested. Arrange a safe handover in a public place.")}
+                      {selected.description ??
+                        (lang === "pt"
+                          ? "Em bom estado de conservação. Testado e funcional. Compra tranquila com entrega a combinar em local público."
+                          : "Well cared for and fully tested. Arrange a safe handover in a public place.")}
                     </p>
                     {selected.passport && (
                       <button className="passport-detail-row" onClick={() => navigate("passport")}>
