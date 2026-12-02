@@ -1584,6 +1584,31 @@ function ReusaApp() {
       }
     });
   }
+  function deleteVideoFromIndexedDB(id: string): Promise<void> {
+    return new Promise((resolve) => {
+      try {
+        const req = indexedDB.open("reusa-media-v2", 1);
+        req.onsuccess = () => {
+          try {
+            const db = req.result;
+            if (!db.objectStoreNames.contains("videos")) {
+              resolve();
+              return;
+            }
+            const tx = db.transaction("videos", "readwrite");
+            tx.objectStore("videos").delete(id);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch {
+            resolve();
+          }
+        };
+        req.onerror = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+  }
 
   function fileToDataUrl(file: File): Promise<string> {
     return new Promise((resolve) => {
