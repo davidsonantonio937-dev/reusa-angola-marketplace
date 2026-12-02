@@ -83,19 +83,7 @@ import {
   type Listing,
 } from "@/lib/reusa-demo";
 
-const activeListingsQuery = queryOptions({
-  queryKey: ["reusa-active-listings"],
-  queryFn: () => getActiveListings(),
-  staleTime: 0,
-  refetchOnWindowFocus: false,
-});
-
 export const Route = createFileRoute("/")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(activeListingsQuery),
-  errorComponent: ({ error }) => (
-    <div role="alert">{error instanceof Error ? error.message : "Não foi possível carregar os anúncios."}</div>
-  ),
-  notFoundComponent: () => <div>REUSA AO — Página não encontrada.</div>,
   head: () => ({
     meta: [
       { title: "REUSA AO — Compra e venda com confiança" },
@@ -958,8 +946,6 @@ const ProvinceSelect = ({
 );
 
 function ReusaApp() {
-  const { data: cloudListings } = useSuspenseQuery(activeListingsQuery);
-  const { queryClient } = Route.useRouteContext();
   const t = translations;
   const [lang, setLang] = React.useState<Language>("pt");
   const [dark, setDark] = React.useState(false);
@@ -973,7 +959,8 @@ function ReusaApp() {
     account_type: Role;
   } | null>(null);
   const [state, setState] = React.useState<StoreState>(getSeedStore);
-  const [listings, setListings] = React.useState<Listing[]>(() => mergeCloudListings(cloudListings, SEED_LISTINGS));
+  const [listings, setListings] = React.useState<Listing[]>(SEED_LISTINGS);
+
   const [pausedIds, setPausedIds] = React.useState<string[]>([]);
   const [query, setQuery] = React.useState("");
   const [category, setCategory] = React.useState("");
