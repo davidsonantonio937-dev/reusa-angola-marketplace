@@ -1,5 +1,8 @@
 import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { getActiveListings } from "@/lib/reusa-listings.functions";
+import { belongsToSeller, mergeCloudListings } from "@/lib/reusa-listings";
 import marketplaceBanner from "@/assets/reusa-marketplace-banner.jpg";
 import {
   ArrowDown,
@@ -82,7 +85,17 @@ import {
   type Listing,
 } from "@/lib/reusa-demo";
 
+const activeListingsQuery = queryOptions({
+  queryKey: ["reusa-active-listings"],
+  queryFn: () => getActiveListings(),
+  staleTime: 0,
+  refetchOnWindowFocus: false,
+});
+
 export const Route = createFileRoute("/")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(activeListingsQuery),
+  errorComponent: ({ error }) => <div role="alert">{error instanceof Error ? error.message : "Não foi possível carregar os anúncios."}</div>,
+  notFoundComponent: () => <div>REUSA AO — Página não encontrada.</div>,
   head: () => ({
     meta: [
       { title: "REUSA AO — Compra e venda com confiança" },
@@ -945,6 +958,8 @@ const ProvinceSelect = ({
 );
 
 function ReusaApp() {
+  const { data: cloudListings } = useSuspenseQuery(activeListingsQuery);
+  const { queryClient } = Route.useRouteContext();
   const t = translations;
   const [lang, setLang] = React.useState<Language>("pt");
   const [dark, setDark] = React.useState(false);
@@ -958,7 +973,7 @@ function ReusaApp() {
     account_type: Role;
   } | null>(null);
   const [state, setState] = React.useState<StoreState>(getSeedStore);
-  const [listings, setListings] = React.useState<Listing[]>(SEED_LISTINGS);
+  const [listings, setListings] = React.useState<Listing[]>(() => mergeCloudListings(cloudListings, SEED_LISTINGS));
   const [pausedIds, setPausedIds] = React.useState<string[]>([]);
   const [query, setQuery] = React.useState("");
   const [category, setCategory] = React.useState("");
@@ -1052,7 +1067,7 @@ function ReusaApp() {
           ...(fixedVideo ? { video: fixedVideo } : {}),
         };
       });
-      setListings([...repaired, ...SEED_LISTINGS]);
+      setListings(mergeCloudListings(cloudListings, [...repaired, ...SEED_LISTINGS]));
     }
 
     setConversations(readLocal<Conversation[]>("reusa-demo-conversations", []));
@@ -1063,10 +1078,10 @@ function ReusaApp() {
         setActiveAccount({
           id: user.id,
           email: user.email ?? "",
-          full_name: user.user_metadata["full_name"] ?? "Utilizador",
-          account_type: user.user_metadata["account_type"] === "seller" ? "seller" : "buyer",
+          full_name: user.user_metadata?.["full_name"] ?? "Utilizador",
+          account_type: user.user_metadata?.["account_type"] === "seller" ? "seller" : "buyer",
         });
-        const initialRole: Role = user.user_metadata["account_type"] === "seller" ? "seller" : "buyer";
+        const initialRole: Role = user.user_metadata?.["account_type"] === "seller" ? "seller" : "buyer";
         setRole(initialRole);
         void supabase
           .from("profiles")
@@ -1097,16 +1112,28 @@ function ReusaApp() {
         setActiveAccount({
           id: session.user.id,
           email: session.user.email ?? "",
-          full_name: session.user.user_metadata["full_name"] ?? "Utilizador",
-          account_type: session.user.user_metadata["account_type"] === "seller" ? "seller" : "buyer",
+          full_name: session.user.user_metadata?.["full_name"] ?? "Utilizador",
+          account_type: session.user.user_metadata?.["account_type"] === "seller" ? "seller" : "buyer",
         });
-        setRole(session.user.user_metadata["account_type"] === "seller" ? "seller" : "buyer");
+        setRole(session.user.user_metadata?.["account_type"] === "seller" ? "seller" : "buyer");
         setPanel("home");
       }
     });
     setHydrated(true);
     return () => subscription.subscription.unsubscribe();
   }, []);
+
+  React.useEffect(() => {
+    setListings((current) => mergeCloudListings(cloudListings, current));
+  }, [cloudListings]);
+
+  React.useEffect(() => {
+    if (!activeAccount || demoMode) return;
+    const account = activeAccount;
+    setListings((current) => current.map((item) =>
+      item.sellerId === account.id ? { ...item, seller: account.full_name } : item,
+    ));
+  }, [activeAccount, demoMode, cloudListings]);
 
   React.useEffect(() => {
     if (!hydrated) return;
@@ -1701,6 +1728,7 @@ function ReusaApp() {
         state: publishState,
         image: persistentPhotos[0] ?? SEED_LISTINGS[0]?.image ?? "",
         seller: sellerAccount.full_name,
+        ...(!demoMode && activeAccount?.id ? { sellerId: activeAccount.id } : {}),
         rating: 5,
         passport: "",
         verified: true,
@@ -1715,7 +1743,7 @@ function ReusaApp() {
       }
 
       if (!demoMode && activeAccount?.id) {
-        void supabase.from("listings").insert({
+        const { error } = await supabase.from("listings").insert({
           id: newListing.id,
           seller_id: activeAccount.id,
           title: newListing.title,
@@ -1729,6 +1757,15 @@ function ReusaApp() {
           video_url: persistentVideo || null,
           risk_level: newListing.risk === "high" ? "high" : "low",
         });
+        if (error) {
+          notify(lang === "pt"
+            ? "Não foi possível guardar o anúncio. Os campos continuam preenchidos; tenta publicar novamente."
+            : "The listing could not be saved. Your form is intact; please try publishing again.", false);
+          return;
+        }
+        queryClient.setQueryData(activeListingsQuery.queryKey, (previous: Listing[] | undefined) =>
+          mergeCloudListings([newListing], previous ?? []),
+        );
       }
 
       setListings((previous) => [newListing, ...previous]);
@@ -2224,7 +2261,7 @@ function ReusaApp() {
   const userListings = activeAccount
     ? listings.filter(
         (item) =>
-          item.seller === activeAccount.full_name || state.ownListings.some((ownListing) => ownListing.id === item.id),
+          belongsToSeller(item, activeAccount, state.ownListings.map((ownListing) => ownListing.id)),
       )
     : [];
   const userOrders = activeAccount

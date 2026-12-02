@@ -33,3 +33,7 @@ use the editor.
 
 - Treat the escrow, payment receipt checks, identity checks, SMS and administrative workflow as an explicitly non-financial demo until independently verified payment and identity providers are connected; buyer and seller release-code transitions must not bypass the server/database authorization function.
 - Keep presentation-only actors and sample transaction state client-side; never use demo actors for backend writes or store buyer release codes, so demonstrations cannot grant real permissions or expose the code across reloads.
+
+## Listing persistence
+- Load active cloud listings through a public, anon-RLS server function and route-primed Query cache; merge by UUID so reopening without browser storage restores saved products without duplicating demos.
+- Await real listing inserts before showing publication success; use seller UUIDs for cloud listing ownership so browser state and duplicate names cannot assign another seller's products.
