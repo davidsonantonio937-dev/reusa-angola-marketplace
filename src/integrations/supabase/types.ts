@@ -24,7 +24,6 @@ export type Database = {
           seller_id: string
           status: string
         }
-        ComputedFields: never
         Insert: {
           buyer_id: string
           created_at?: string
@@ -86,7 +85,6 @@ export type Database = {
           video_url: string | null
           views: number
         }
-        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -142,7 +140,6 @@ export type Database = {
           id: string
           sender_id: string
         }
-        ComputedFields: never
         Insert: {
           attachment_url?: string | null
           body: string
@@ -186,7 +183,6 @@ export type Database = {
           type: string
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -235,7 +231,6 @@ export type Database = {
           seller_id: string
           status: string
         }
-        ComputedFields: never
         Insert: {
           buyer_id: string
           created_at?: string
@@ -304,19 +299,18 @@ export type Database = {
           created_at: string
           id: string
           listing_id: string
-          owner_history: NonNullable<Json>
+          owner_history: Json
           passport_code: string
           photo_url: string
           submitted_by: string
           video_url: string
         }
-        ComputedFields: never
         Insert: {
           complaint_count?: number
           created_at?: string
           id?: string
           listing_id: string
-          owner_history?: NonNullable<Json>
+          owner_history?: Json
           passport_code: string
           photo_url: string
           submitted_by: string
@@ -327,7 +321,7 @@ export type Database = {
           created_at?: string
           id?: string
           listing_id?: string
-          owner_history?: NonNullable<Json>
+          owner_history?: Json
           passport_code?: string
           photo_url?: string
           submitted_by?: string
@@ -362,7 +356,6 @@ export type Database = {
           province: string
           seller_kind: string | null
         }
-        ComputedFields: never
         Insert: {
           account_type?: string
           created_at?: string
@@ -399,7 +392,6 @@ export type Database = {
           reporter_id: string
           status: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           description: string
@@ -456,7 +448,6 @@ export type Database = {
           reviewee_id: string
           reviewer_id: string
         }
-        ComputedFields: never
         Insert: {
           comment: string
           created_at?: string
@@ -505,7 +496,6 @@ export type Database = {
           role: string
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           id?: string
           role: string

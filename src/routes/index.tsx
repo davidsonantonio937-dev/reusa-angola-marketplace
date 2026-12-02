@@ -1,6 +1,5 @@
 import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
-
 import marketplaceBanner from "@/assets/reusa-marketplace-banner.jpg";
 import {
   ArrowDown,
@@ -960,7 +959,6 @@ function ReusaApp() {
   } | null>(null);
   const [state, setState] = React.useState<StoreState>(getSeedStore);
   const [listings, setListings] = React.useState<Listing[]>(SEED_LISTINGS);
-
   const [pausedIds, setPausedIds] = React.useState<string[]>([]);
   const [query, setQuery] = React.useState("");
   const [category, setCategory] = React.useState("");
@@ -1065,10 +1063,10 @@ function ReusaApp() {
         setActiveAccount({
           id: user.id,
           email: user.email ?? "",
-          full_name: user.user_metadata?.["full_name"] ?? "Utilizador",
-          account_type: user.user_metadata?.["account_type"] === "seller" ? "seller" : "buyer",
+          full_name: user.user_metadata["full_name"] ?? "Utilizador",
+          account_type: user.user_metadata["account_type"] === "seller" ? "seller" : "buyer",
         });
-        const initialRole: Role = user.user_metadata?.["account_type"] === "seller" ? "seller" : "buyer";
+        const initialRole: Role = user.user_metadata["account_type"] === "seller" ? "seller" : "buyer";
         setRole(initialRole);
         void supabase
           .from("profiles")
@@ -1099,10 +1097,10 @@ function ReusaApp() {
         setActiveAccount({
           id: session.user.id,
           email: session.user.email ?? "",
-          full_name: session.user.user_metadata?.["full_name"] ?? "Utilizador",
-          account_type: session.user.user_metadata?.["account_type"] === "seller" ? "seller" : "buyer",
+          full_name: session.user.user_metadata["full_name"] ?? "Utilizador",
+          account_type: session.user.user_metadata["account_type"] === "seller" ? "seller" : "buyer",
         });
-        setRole(session.user.user_metadata?.["account_type"] === "seller" ? "seller" : "buyer");
+        setRole(session.user.user_metadata["account_type"] === "seller" ? "seller" : "buyer");
         setPanel("home");
       }
     });
@@ -1584,31 +1582,6 @@ function ReusaApp() {
       }
     });
   }
-  function deleteVideoFromIndexedDB(id: string): Promise<void> {
-    return new Promise((resolve) => {
-      try {
-        const req = indexedDB.open("reusa-media-v2", 1);
-        req.onsuccess = () => {
-          try {
-            const db = req.result;
-            if (!db.objectStoreNames.contains("videos")) {
-              resolve();
-              return;
-            }
-            const tx = db.transaction("videos", "readwrite");
-            tx.objectStore("videos").delete(id);
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => resolve();
-          } catch {
-            resolve();
-          }
-        };
-        req.onerror = () => resolve();
-      } catch {
-        resolve();
-      }
-    });
-  }
 
   function fileToDataUrl(file: File): Promise<string> {
     return new Promise((resolve) => {
@@ -1728,7 +1701,6 @@ function ReusaApp() {
         state: publishState,
         image: persistentPhotos[0] ?? SEED_LISTINGS[0]?.image ?? "",
         seller: sellerAccount.full_name,
-        ...(!demoMode && activeAccount?.id ? { sellerId: activeAccount.id } : {}),
         rating: 5,
         passport: "",
         verified: true,
@@ -1743,7 +1715,7 @@ function ReusaApp() {
       }
 
       if (!demoMode && activeAccount?.id) {
-        const { error } = await supabase.from("listings").insert({
+        void supabase.from("listings").insert({
           id: newListing.id,
           seller_id: activeAccount.id,
           title: newListing.title,
@@ -1757,15 +1729,6 @@ function ReusaApp() {
           video_url: persistentVideo || null,
           risk_level: newListing.risk === "high" ? "high" : "low",
         });
-        if (error) {
-          notify(
-            lang === "pt"
-              ? "Não foi possível guardar o anúncio. Os campos continuam preenchidos; tenta publicar novamente."
-              : "The listing could not be saved. Your form is intact; please try publishing again.",
-            false,
-          );
-          return;
-        }
       }
 
       setListings((previous) => [newListing, ...previous]);
@@ -1811,11 +1774,7 @@ function ReusaApp() {
       return;
     }
     if (!passportVideo) {
-      toast.error(
-        lang === "pt"
-          ? "Adiciona o vídeo de verificação (pelo menos 10 segundos)."
-          : "Please add the verification video.",
-      );
+      toast.error(lang === "pt" ? "Adiciona o vídeo de verificação (pelo menos 10 segundos)." : "Please add the verification video.");
       return;
     }
 
@@ -1853,11 +1812,10 @@ function ReusaApp() {
     }
 
     try {
-      const categoryCode =
-        (item.category || "ITEM")
-          .toUpperCase()
-          .replace(/[^A-Z]/g, "")
-          .slice(0, 6) || "AO";
+      const categoryCode = (item.category || "ITEM")
+        .toUpperCase()
+        .replace(/[^A-Z]/g, "")
+        .slice(0, 6) || "AO";
       const code = `AO-${categoryCode}-${String(Date.now()).slice(-4)}`;
 
       // Se for vendedor real, sincroniza na base de dados de forma protegida
@@ -1887,7 +1845,10 @@ function ReusaApp() {
               passport_code: code,
             });
           } else {
-            await supabase.from("listings").update({ passport_code: code }).eq("id", item.id);
+            await supabase
+              .from("listings")
+              .update({ passport_code: code })
+              .eq("id", item.id);
           }
         } catch {
           // Mantém a criação operacional mesmo se a ligação à rede oscilar
@@ -2266,7 +2227,6 @@ function ReusaApp() {
           item.seller === activeAccount.full_name || state.ownListings.some((ownListing) => ownListing.id === item.id),
       )
     : [];
-
   const userOrders = activeAccount
     ? orders.filter((item) =>
         role === "seller"
@@ -3711,27 +3671,17 @@ function ReusaApp() {
                             if (
                               !window.confirm(
                                 lang === "pt"
-                                  ? "Eliminar este anúncio definitivamente?"
-                                  : "Delete this listing permanently?",
+                                  ? "Eliminar este anúncio? O histórico do Passaporte mantém-se."
+                                  : "Delete this listing? Passport history is kept.",
                               )
                             )
                               return;
-                            const targetId = item.id;
-                            setListings((old) => old.filter((row) => row.id !== targetId));
+                            setListings((old) => old.filter((row) => row.id !== item.id));
                             setState((old) => ({
                               ...old,
-                              ownListings: old.ownListings.filter((row) => row.id !== targetId),
+                              ownListings: old.ownListings.filter((row) => row.id !== item.id),
                             }));
-                            try {
-                              const stored = JSON.parse(localStorage.getItem("reusa-demo-listings") || "[]");
-                              const filtered = stored.filter((row: any) => row.id !== targetId);
-                              localStorage.setItem("reusa-demo-listings", JSON.stringify(filtered));
-                            } catch {}
-                            void deleteVideoFromIndexedDB(targetId);
-                            if (supabase) {
-                              void supabase.from("listings").delete().eq("id", targetId);
-                            }
-                            toast.success(lang === "pt" ? "Anúncio eliminado de vez." : "Listing deleted.");
+                            toast.success(lang === "pt" ? "Anúncio eliminado." : "Listing deleted.");
                           }}
                         >
                           {lang === "pt" ? "Eliminar" : "Delete"}
@@ -4928,10 +4878,9 @@ function ReusaApp() {
                       </div>
                     )}
                     <p className="detail-description">
-                      {selected.description ??
-                        (lang === "pt"
-                          ? "Em bom estado de conservação. Testado e funcional. Compra tranquila com entrega a combinar em local público."
-                          : "Well cared for and fully tested. Arrange a safe handover in a public place.")}
+                      {selected.description ?? (lang === "pt"
+                        ? "Em bom estado de conservação. Testado e funcional. Compra tranquila com entrega a combinar em local público."
+                        : "Well cared for and fully tested. Arrange a safe handover in a public place.")}
                     </p>
                     {selected.passport && (
                       <button className="passport-detail-row" onClick={() => navigate("passport")}>

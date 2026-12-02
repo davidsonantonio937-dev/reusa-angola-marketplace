@@ -17,7 +17,6 @@ export type Listing = {
   state: string;
   image: string;
   seller: string;
-  sellerId?: string;
   rating: number;
   passport: string;
   verified: boolean;

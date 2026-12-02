@@ -9,4 +9,3 @@
 - [x] Notificações marcáveis: marcar cada linha, contador de não lidas, estado guardado
 - [x] Garantir resultados em todas as categorias e limpar filtros herdados ao trocar de categoria
 - [x] Separar comprador/vendedor/visitante/admin, vídeo do produto, chat, compra até ao comprovativo, taxa configurável, código em 4 caixas
-- [x] Carregar anúncios guardados na nuvem ao abrir a plataforma e confirmar a gravação de novos anúncios, sem alterar outras funcionalidades.
