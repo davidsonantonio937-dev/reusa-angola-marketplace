@@ -3711,17 +3711,27 @@ function ReusaApp() {
                             if (
                               !window.confirm(
                                 lang === "pt"
-                                  ? "Eliminar este anúncio? O histórico do Passaporte mantém-se."
-                                  : "Delete this listing? Passport history is kept.",
+                                  ? "Eliminar este anúncio definitivamente?"
+                                  : "Delete this listing permanently?",
                               )
                             )
                               return;
-                            setListings((old) => old.filter((row) => row.id !== item.id));
+                            const targetId = item.id;
+                            setListings((old) => old.filter((row) => row.id !== targetId));
                             setState((old) => ({
                               ...old,
-                              ownListings: old.ownListings.filter((row) => row.id !== item.id),
+                              ownListings: old.ownListings.filter((row) => row.id !== targetId),
                             }));
-                            toast.success(lang === "pt" ? "Anúncio eliminado." : "Listing deleted.");
+                            try {
+                              const stored = JSON.parse(localStorage.getItem("reusa-demo-listings") || "[]");
+                              const filtered = stored.filter((row: any) => row.id !== targetId);
+                              localStorage.setItem("reusa-demo-listings", JSON.stringify(filtered));
+                            } catch {}
+                            void deleteVideoFromIndexedDB(targetId);
+                            if (supabase) {
+                              void supabase.from("listings").delete().eq("id", targetId);
+                            }
+                            toast.success(lang === "pt" ? "Anúncio eliminado de vez." : "Listing deleted.");
                           }}
                         >
                           {lang === "pt" ? "Eliminar" : "Delete"}
