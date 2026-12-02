@@ -1054,7 +1054,7 @@ function ReusaApp() {
           ...(fixedVideo ? { video: fixedVideo } : {}),
         };
       });
-      setListings(mergeCloudListings(cloudListings, [...repaired, ...SEED_LISTINGS]));
+      setListings([...repaired, ...SEED_LISTINGS]);
     }
 
     setConversations(readLocal<Conversation[]>("reusa-demo-conversations", []));
@@ -1109,18 +1109,6 @@ function ReusaApp() {
     setHydrated(true);
     return () => subscription.subscription.unsubscribe();
   }, []);
-
-  React.useEffect(() => {
-    setListings((current) => mergeCloudListings(cloudListings, current));
-  }, [cloudListings]);
-
-  React.useEffect(() => {
-    if (!activeAccount || demoMode) return;
-    const account = activeAccount;
-    setListings((current) =>
-      current.map((item) => (item.sellerId === account.id ? { ...item, seller: account.full_name } : item)),
-    );
-  }, [activeAccount, demoMode, cloudListings]);
 
   React.useEffect(() => {
     if (!hydrated) return;
