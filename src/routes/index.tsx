@@ -1741,9 +1741,6 @@ function ReusaApp() {
           );
           return;
         }
-        queryClient.setQueryData(activeListingsQuery.queryKey, (previous: Listing[] | undefined) =>
-          mergeCloudListings([newListing], previous ?? []),
-        );
       }
 
       setListings((previous) => [newListing, ...previous]);
@@ -2239,14 +2236,12 @@ function ReusaApp() {
   ]);
   const favorites = listings.filter((item) => state.favorites.includes(item.id));
   const userListings = activeAccount
-    ? listings.filter((item) =>
-        belongsToSeller(
-          item,
-          activeAccount,
-          state.ownListings.map((ownListing) => ownListing.id),
-        ),
+    ? listings.filter(
+        (item) =>
+          item.seller === activeAccount.full_name || state.ownListings.some((ownListing) => ownListing.id === item.id),
       )
     : [];
+
   const userOrders = activeAccount
     ? orders.filter((item) =>
         role === "seller"
