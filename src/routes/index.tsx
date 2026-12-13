@@ -56,6 +56,8 @@ import {
   X,
 } from "lucide-react";
 import { Toaster, toast } from "sonner";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { publicationError, firstPublicationError, protectedPurchaseBreakdown, reputationBadge, CHAT_SAFETY, maskChatContacts } from "@/lib/reusa-rules";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
@@ -993,6 +995,10 @@ function ReusaApp() {
   const [publishProvince, setPublishProvince] = React.useState("Luanda");
   const [publishMunicipality, setPublishMunicipality] = React.useState("Luanda");
 
+  const [publishNeighborhood, setPublishNeighborhood] = React.useState("");
+  const [publishSerial, setPublishSerial] = React.useState("");
+  const [publishAccepted, setPublishAccepted] = React.useState(false);
+  const [publishing, setPublishing] = React.useState(false);
   const [publishState, setPublishState] = React.useState("");
   const [publishPhotos, setPublishPhotos] = React.useState<File[]>([]);
   const [publishPhotoUrls, setPublishPhotoUrls] = React.useState<string[]>([]);
@@ -1041,7 +1047,7 @@ function ReusaApp() {
     setState({ ...getSeedStore(savedLang), ...saved, notices: normalizeNotices(saved.notices, savedLang) });
     const listingsSaved = readLocal<Listing[]>("reusa-demo-listings", []);
     if (listingsSaved.length) {
-      const repaired = listingsSaved.map((item) => {
+      const repaired = listingsSaved.filter(item => !item.sellerId || item.sellerId.startsWith("demo-")).map((item) => {
         const fallbackSeed = SEED_LISTINGS.find((s) => s.category === item.category) ?? SEED_LISTINGS[0];
         const fixedImage = !item.image || item.image.startsWith("blob:") ? (fallbackSeed?.image ?? "") : item.image;
         const fixedVideo = !item.video || item.video.startsWith("blob:") ? undefined : item.video;
@@ -1144,7 +1150,7 @@ function ReusaApp() {
           "reusa-demo-state",
           JSON.stringify({
             ...state,
-            ownListings: state.ownListings?.map((item) => ({ ...item, video: undefined })),
+            ownListings: state.ownListings?.filter(item => !item.sellerId || item.sellerId.startsWith("demo-")).map((item) => ({ ...item, video: undefined })),
           }),
         );
       } catch {}
@@ -1157,7 +1163,7 @@ function ReusaApp() {
           "reusa-demo-listings",
           JSON.stringify(
             listings
-              .filter((item) => !SEED_LISTINGS.some((sample) => sample.id === item.id))
+              .filter((item) => !SEED_LISTINGS.some((sample) => sample.id === item.id) && (!item.sellerId || item.sellerId.startsWith("demo-")))
               .map((item) => ({ ...item, video: undefined })),
           ),
         );
@@ -1632,51 +1638,71 @@ function ReusaApp() {
     });
   }
 
+  const queryClient = useQueryClient();
+  const savedListings = useQuery({
+    queryKey: ["marketplace-listings", activeAccount?.id ?? "guest", demoMode], enabled: hydrated && !demoMode,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("listings").select("*").order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      return (data ?? []).map(row => ({
+        id: row.id, title: row.title, enTitle: row.title, description: row.description, price: row.price_kz,
+        category: row.category, province: row.province, municipality: row.municipality, state: row.item_condition,
+        image: row.image_urls[0] ?? "", images: row.image_urls, seller: row.seller_display_name,
+        sellerId: row.seller_id, rating: 0, passport: row.passport_code ?? "", verified: false,
+        views: row.views, messages: 0, risk: row.risk_level as Listing["risk"], status: row.status,
+        ...(row.video_url ? { video: row.video_url } : {}),
+      } satisfies Listing));
+    },
+  });
+  React.useEffect(() => {
+    if (!savedListings.data || demoMode) return;
+    setListings(previous => [...savedListings.data, ...previous.filter(item => !item.sellerId || item.sellerId.startsWith("demo-"))]);
+  }, [savedListings.data, demoMode]);
+  const publishMutation = useMutation({
+    mutationFn: async (input: import("@/integrations/supabase/types").Database["public"]["Tables"]["listings"]["Insert"]) => {
+      const { data, error } = await supabase.from("listings").insert(input).select("id").single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["marketplace-listings"] }); },
+  });
+  async function uploadListingMedia(file: File, userId: string) {
+    const path = `${userId}/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "-")}`;
+    const { error } = await supabase.storage.from("marketplace-media").upload(path, file, { contentType: file.type, upsert: false });
+    if (error) throw error;
+    const result = await supabase.storage.from("marketplace-media").createSignedUrl(path, 365 * 24 * 60 * 60);
+    if (result.error || !result.data?.signedUrl) throw new Error("media");
+    return { path, url: result.data.signedUrl };
+  }
+  const publishSteps = lang === "pt" ? ["Categoria", "Informações", "Fotos e vídeo", "Localização", "Estado e série", "Revisão"] : ["Category", "Details", "Photos and video", "Location", "Condition and serial", "Review"];
+  function publishDraft() { return { category: publishCategory, title: publishTitle, price: publishPrice, description: publishDescription, photos: publishPhotos.length, province: publishProvince, municipality: publishMunicipality, condition: publishState }; }
+  function showPublicationError(error: string) {
+    const pt: Record<string, string> = { category: "Escolhe a categoria do produto.", title: "O título precisa de pelo menos 10 caracteres.", price: "Indica um preço válido maior que zero.", description: "A descrição precisa de pelo menos 20 caracteres.", photos: "Adiciona pelo menos uma fotografia.", location: "Preenche a província e o município.", condition: "Escolhe o estado de conservação.", terms: "Confirma que os dados são verdadeiros antes de publicar." };
+    const en: Record<string, string> = { category: "Choose a product category.", title: "The title needs at least 10 characters.", price: "Enter a valid price above zero.", description: "The description needs at least 20 characters.", photos: "Add at least one photo.", location: "Enter province and municipality.", condition: "Choose the item condition.", terms: "Confirm the details are accurate before publishing." };
+    const message = (lang === "pt" ? pt : en)[error] ?? L.required;
+    setPendingFormError(message); toast.error(message);
+  }
+  function advancePublication(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const error = publicationError(publishDraft(), publishStep);
+    if (error) { showPublicationError(error); return; }
+    setPendingFormError(""); setPublishStep(value => Math.min(6, value + 1));
+  }
+
   async function publishForm(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPendingFormError("");
 
-    if (!publishCategory) {
-      toast.error(lang === "pt" ? "Escolhe a Categoria do produto." : "Please choose a category.");
-      setPublishStep(1);
+    if (publishing) return;
+    if (role !== "seller" || !activeAccount || (!demoMode && activeAccount.id.startsWith("demo-"))) {
+      toast.error(lang === "pt" ? "Inicia sessão como vendedor antes de publicar." : "Sign in as a seller before publishing.");
       return;
     }
-    if (publishTitle.trim().length < 3) {
-      toast.error(
-        lang === "pt" ? "Escreve um título para o produto (mínimo 3 letras)." : "Title must be at least 3 characters.",
-      );
-      setPublishStep(1);
-      return;
-    }
-    if (Number(publishPrice) <= 0) {
-      toast.error(lang === "pt" ? "Indica um preço válido maior que 0 Kz." : "Enter a valid price.");
-      setPublishStep(1);
-      return;
-    }
-    if (!publishState) {
-      toast.error(lang === "pt" ? "Escolhe o estado de conservação do produto." : "Choose item condition.");
-      setPublishStep(1);
-      return;
-    }
-    if (publishDescription.trim().length < 5) {
-      toast.error(lang === "pt" ? "Escreve uma breve descrição (mínimo 5 letras)." : "Description too short.");
-      setPublishStep(1);
-      return;
-    }
-    if (!publishPhotos.length) {
-      toast.error(lang === "pt" ? "Adiciona pelo menos 1 fotografia no Passo 2." : "Add at least 1 photo.");
-      setPublishStep(2);
-      return;
-    }
-    const finalProvince = publishProvince || "Luanda";
-    const finalMunicipality = publishMunicipality || "Luanda";
-
-    const sellerAccount = activeAccount || {
-      id: "demo-seller",
-      email: "demo@reusa.ao",
-      full_name: "Ana Manuel",
-      account_type: "seller" as const,
-    };
+    const issue = firstPublicationError(publishDraft());
+    if (issue) { showPublicationError(issue.error); setPublishStep(issue.step); return; }
+    if (!publishAccepted) { showPublicationError("terms"); return; }
+    const sellerAccount = activeAccount;
+    setPublishing(true);
 
     try {
       const persistentPhotos = await Promise.all(
@@ -1698,6 +1724,12 @@ function ReusaApp() {
         price: Number(publishPrice),
         category: publishCategory,
         province: publishProvince,
+        municipality: publishMunicipality.trim(),
+        neighborhood: publishNeighborhood.trim(),
+        serialNumber: publishSerial.trim(),
+        sellerId: sellerAccount.id,
+        images: persistentPhotos,
+        status: "active",
         state: publishState,
         image: persistentPhotos[0] ?? SEED_LISTINGS[0]?.image ?? "",
         seller: sellerAccount.full_name,
@@ -1711,30 +1743,36 @@ function ReusaApp() {
       };
 
       if (publishVideo) {
-        void saveVideoToIndexedDB(newListing.id, publishVideo);
+        if (demoMode) await saveVideoToIndexedDB(newListing.id, publishVideo);
       }
 
-      if (!demoMode && activeAccount?.id) {
-        void supabase.from("listings").insert({
-          id: newListing.id,
-          seller_id: activeAccount.id,
-          title: newListing.title,
-          category: newListing.category,
-          description: newListing.description ?? "",
-          price_kz: newListing.price,
-          province: publishProvince,
-          municipality: publishMunicipality,
-          item_condition: publishState,
-          image_urls: persistentPhotos,
-          video_url: persistentVideo || null,
-          risk_level: newListing.risk === "high" ? "high" : "low",
+      if (!demoMode) {
+        const imagePaths: string[] = [];
+        const imageUrls: string[] = [];
+        for (const file of publishPhotos) {
+          const saved = await uploadListingMedia(file, sellerAccount.id);
+          imagePaths.push(saved.path); imageUrls.push(saved.url);
+        }
+        const video = publishVideo ? await uploadListingMedia(publishVideo, sellerAccount.id) : null;
+        const result = await publishMutation.mutateAsync({
+          id: newListing.id, seller_id: sellerAccount.id, title: newListing.title,
+          category: newListing.category, description: newListing.description ?? "",
+          price_kz: newListing.price, province: newListing.province, municipality: newListing.municipality ?? "",
+          neighborhood: publishNeighborhood.trim(), serial_number: publishSerial.trim() || null,
+          seller_display_name: sellerAccount.full_name, item_condition: publishState,
+          image_urls: imageUrls, image_paths: imagePaths, video_url: video?.url ?? null, video_path: video?.path ?? null,
+          risk_level: newListing.risk,
         });
+        if (!result) throw new Error("save");
+        newListing.image = imageUrls[0] ?? "";
+        newListing.images = imageUrls;
+        if (video) newListing.video = video.url; else delete newListing.video;
       }
 
       setListings((previous) => [newListing, ...previous]);
       setState((prev) => ({
         ...prev,
-        ownListings: [{ ...newListing, paused: false }, ...(prev.ownListings ?? [])],
+        ownListings: [newListing, ...(prev.ownListings ?? [])],
       }));
 
       notify(L.published, true);
@@ -1746,18 +1784,17 @@ function ReusaApp() {
       setPublishPhotos([]);
       setPublishPhotoUrls([]);
       setPublishVideo(null);
-      setPublishProvince("");
-      setPublishMunicipality("");
+      setPublishProvince("Luanda");
+      setPublishMunicipality("Luanda");
+      setPublishNeighborhood("");
+      setPublishSerial("");
+      setPublishAccepted(false);
       setPublishState("");
       navigate("dashboard");
     } catch {
-      notify(
-        lang === "pt"
-          ? "Erro ao processar as fotografias. Tenta imagens mais leves."
-          : "Error processing photos. Try smaller files.",
-        false,
-      );
-    }
+      const message = lang === "pt" ? "Não foi possível guardar o anúncio. Os teus dados continuam preenchidos. Verifica a ligação e tenta novamente." : "Could not save the listing. Your form is preserved. Check your connection and try again.";
+      setPendingFormError(message); toast.error(message);
+    } finally { setPublishing(false); }
   }
 
   async function createPassport(event: React.FormEvent<HTMLFormElement>) {
@@ -2191,7 +2228,7 @@ function ReusaApp() {
   const filtered = React.useMemo(() => {
     const term = query.toLocaleLowerCase();
     const found = listings
-      .filter((item) => !pausedIds.includes(item.id))
+      .filter((item) => !pausedIds.includes(item.id) && (!item.status || item.status === "active"))
       .filter((item) => {
         const title = lang === "pt" ? item.title : item.enTitle;
         return (
@@ -2224,7 +2261,7 @@ function ReusaApp() {
   const userListings = activeAccount
     ? listings.filter(
         (item) =>
-          item.seller === activeAccount.full_name || state.ownListings.some((ownListing) => ownListing.id === item.id),
+          demoMode ? (item.sellerId === activeAccount.id || (!item.sellerId && item.seller === activeAccount.full_name)) : item.sellerId === activeAccount.id,
       )
     : [];
   const userOrders = activeAccount
@@ -3194,76 +3231,12 @@ function ReusaApp() {
               <h1>{L.publishTitle}</h1>
               <p>{L.publishSub}</p>
             </div>
-            <div className="wizard-steps">
-              <div className={`wizard-step ${publishStep >= 1 ? "done" : ""}`}>
-                <span>{publishStep > 1 ? <Check size={15} /> : "1"}</span>
-                {L.step1}
-              </div>
-              <div className="wizard-line">
-                <Progress value={publishStep >= 2 ? 100 : 0} />
-              </div>
-              <div className={`wizard-step ${publishStep >= 2 ? "done" : ""}`}>
-                <span>{publishStep > 2 ? <Check size={15} /> : "2"}</span>
-                {L.step2}
-              </div>
-              <div className="wizard-line">
-                <Progress value={publishStep >= 3 ? 100 : 0} />
-              </div>
-              <div className={`wizard-step ${publishStep >= 3 ? "done" : ""}`}>
-                <span>{publishStep > 3 ? <Check size={15} /> : "3"}</span>
-                {L.step3}
-              </div>
+            <div className="publish-progress" aria-label={lang === "pt" ? "Progresso da publicação" : "Publication progress"}>
+              <p>{lang === "pt" ? "Passo" : "Step"} {publishStep}/6 · {publishSteps[publishStep - 1]}</p>
+              <Progress value={publishStep / 6 * 100} />
+              <ol>{publishSteps.map((label, index) => <li key={label} aria-current={publishStep === index + 1 ? "step" : undefined} className={publishStep > index ? "done" : ""}><span>{publishStep > index + 1 ? <Check size={14} /> : index + 1}</span>{label}</li>)}</ol>
             </div>
-            <form
-              className="content-form"
-              onSubmit={
-                publishStep === 3
-                  ? publishForm
-                  : (event) => {
-                      event.preventDefault();
-                      setPendingFormError("");
-                      if (publishStep === 1) {
-                        if (!publishCategory) {
-                          toast.error(lang === "pt" ? "Escolhe a Categoria do produto." : "Please choose a category.");
-                          return;
-                        }
-                        if (publishTitle.trim().length < 3) {
-                          toast.error(
-                            lang === "pt"
-                              ? "Escreve um título para o produto (mínimo 3 letras)."
-                              : "Title must be at least 3 characters.",
-                          );
-                          return;
-                        }
-                        if (Number(publishPrice) <= 0) {
-                          toast.error(
-                            lang === "pt" ? "Indica um preço válido maior que 0 Kz." : "Enter a valid price.",
-                          );
-                          return;
-                        }
-                        if (!publishState) {
-                          toast.error(
-                            lang === "pt" ? "Escolhe o estado de conservação do produto." : "Choose item condition.",
-                          );
-                          return;
-                        }
-                        if (publishDescription.trim().length < 3) {
-                          toast.error(
-                            lang === "pt" ? "Escreve uma breve descrição (mínimo 3 letras)." : "Description too short.",
-                          );
-                          return;
-                        }
-                      }
-                      if (publishStep === 2 && !publishPhotos.length) {
-                        toast.error(
-                          lang === "pt" ? "Adiciona pelo menos 1 fotografia para continuar." : "Add at least 1 photo.",
-                        );
-                        return;
-                      }
-                      setPublishStep((value) => value + 1);
-                    }
-              }
-            >
+            <form className="content-form" noValidate onSubmit={publishStep === 6 ? publishForm : advancePublication}>
               {publishStep === 1 && (
                 <>
                   <div className="form-section-title">
@@ -3295,6 +3268,10 @@ function ReusaApp() {
                         </SelectContent>
                       </Select>
                     </div>
+                </div>
+              )}
+              {publishStep === 3 && (
+                <div className="content-form-grid">
                     <InputField
                       label={L.title}
                       required
@@ -3313,21 +3290,6 @@ function ReusaApp() {
                       min={1}
                       placeholder="350000"
                     />
-                    <div className="space-y-2">
-                      <Label>{L.condition} *</Label>
-                      <Select value={publishState} onValueChange={setPublishState}>
-                        <SelectTrigger className="h-11">
-                          <SelectValue placeholder={L.allConditions} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Como novo">{L.likeNew}</SelectItem>
-                          <SelectItem value="Pouco usado">{L.littleUsed}</SelectItem>
-                          <SelectItem value="Usado">{L.used}</SelectItem>
-                          <SelectItem value="Novo">{lang === "pt" ? "Novo" : "New"}</SelectItem>
-                          <SelectItem value="Muito usado">{lang === "pt" ? "Muito usado" : "Heavily used"}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
                     <div className="full-row">
                       <InputField
                         label={L.description}
@@ -3408,7 +3370,7 @@ function ReusaApp() {
                   </label>
                 </>
               )}
-              {publishStep === 3 && (
+              {publishStep === 4 && (
                 <>
                   <div className="form-section-title">
                     <span className="form-step-icon">
@@ -3435,25 +3397,42 @@ function ReusaApp() {
                       onChange={setPublishMunicipality}
                       placeholder="Viana"
                     />
-                    <div className="publish-summary full-row">
-                      <BadgeCheck size={18} />
-                      <div>
-                        <b>
-                          {publishTitle ||
-                            (lang === "pt" ? "O teu anúncio está quase pronto" : "Your listing is almost ready")}
-                        </b>
-                        <span>
-                          {publishCategory || "—"} · {money(Number(publishPrice) || 0)} · {publishState || "—"}
-                        </span>
-                        <span>
-                          {publishProvince || "—"}
-                          {publishMunicipality ? ` · ${publishMunicipality}` : ""} · {publishPhotos.length}{" "}
-                          {lang === "pt" ? "fotografia(s)" : "photo(s)"}
-                        </span>
-                      </div>
-                    </div>
+                    <InputField label={lang === "pt" ? "Bairro (não aparece publicamente)" : "Neighborhood (not public)"} value={publishNeighborhood} onChange={setPublishNeighborhood} />
                   </div>
                 </>
+              )}
+              {publishStep === 5 && (
+                <div className="content-form-grid">
+                    <div className="space-y-2">
+                      <Label>{L.condition} *</Label>
+                      <Select value={publishState} onValueChange={setPublishState}>
+                        <SelectTrigger className="h-11">
+                          <SelectValue placeholder={L.allConditions} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Como novo">{L.likeNew}</SelectItem>
+                          <SelectItem value="Pouco usado">{L.littleUsed}</SelectItem>
+                          <SelectItem value="Usado">{L.used}</SelectItem>
+                          <SelectItem value="Novo">{lang === "pt" ? "Novo" : "New"}</SelectItem>
+                          <SelectItem value="Muito usado">{lang === "pt" ? "Muito usado" : "Heavily used"}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  <InputField label={lang === "pt" ? "Número de série ou IMEI (quando aplicável)" : "Serial number or IMEI (if applicable)"} value={publishSerial} onChange={setPublishSerial} max={80} />
+                  <p className="privacy-callout full-row">{lang === "pt" ? "Descreve o estado real. O Passaporte do produto é um processo separado da verificação da tua identidade." : "Describe the actual condition. Product passports are separate from your identity verification."}</p>
+                </div>
+              )}
+              {publishStep === 6 && (
+                <div className="publish-review">
+                  <h2>{lang === "pt" ? "Revê o teu anúncio antes de publicar" : "Review your listing before publishing"}</h2>
+                  <div className="image-preview-grid">{publishPhotoUrls.map((url, index) => <img key={index} src={url} width={180} height={160} alt={`${L.photos} ${index + 1}`} />)}</div>
+                  <h3>{publishTitle}</h3><strong>{money(Number(publishPrice))}</strong>
+                  <p className="product-description">{publishDescription}</p>
+                  <p>{categoryLabel(publishCategory)} · {publishState} · {publishProvince} · {publishMunicipality}</p>
+                  <p>{publishVideo ? `${L.video}: ${publishVideo.name}` : (lang === "pt" ? "Sem vídeo" : "No video")}</p>
+                  <label className="terms-label"><Checkbox checked={publishAccepted} onCheckedChange={v => setPublishAccepted(v === true)} />{lang === "pt" ? "Confirmo que os dados são verdadeiros e que tenho autorização para vender este produto." : "I confirm these details are accurate and I am authorized to sell this product."}</label>
+                  {demoMode && <p className="privacy-callout">{lang === "pt" ? "Anúncio de demonstração: guardado apenas neste navegador." : "Demo listing: saved only in this browser."}</p>}
+                </div>
               )}
               {pendingFormError && (
                 <p className="inline-error" role="alert">
@@ -3474,15 +3453,15 @@ function ReusaApp() {
                     {L.back}
                   </Button>
                 )}
-                {publishStep < 3 ? (
+                {publishStep < 6 ? (
                   <Button type="submit" className="form-primary" data-testid="wizard-next">
                     {L.next}
                     <ArrowRight size={15} />
                   </Button>
                 ) : (
-                  <Button type="submit" className="form-primary" data-testid="publish-submit">
+                  <Button type="submit" disabled={publishing} className="form-primary" data-testid="publish-submit">
                     <Plus size={16} />
-                    {L.publish}
+                    {publishing ? (lang === "pt" ? "A guardar…" : "Saving…") : L.publish}
                   </Button>
                 )}
               </div>

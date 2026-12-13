@@ -73,16 +73,21 @@ export type Database = {
           created_at: string
           description: string
           id: string
+          image_paths: string[]
           image_urls: string[]
           item_condition: string
           municipality: string
+          neighborhood: string
           passport_code: string | null
           price_kz: number
           province: string
           risk_level: string
+          seller_display_name: string
           seller_id: string
+          serial_number: string | null
           status: string
           title: string
+          video_path: string | null
           video_url: string | null
           views: number
         }
@@ -92,16 +97,21 @@ export type Database = {
           created_at?: string
           description: string
           id?: string
+          image_paths?: string[]
           image_urls?: string[]
           item_condition: string
           municipality?: string
+          neighborhood?: string
           passport_code?: string | null
           price_kz: number
           province: string
           risk_level?: string
+          seller_display_name?: string
           seller_id: string
+          serial_number?: string | null
           status?: string
           title: string
+          video_path?: string | null
           video_url?: string | null
           views?: number
         }
@@ -110,16 +120,21 @@ export type Database = {
           created_at?: string
           description?: string
           id?: string
+          image_paths?: string[]
           image_urls?: string[]
           item_condition?: string
           municipality?: string
+          neighborhood?: string
           passport_code?: string | null
           price_kz?: number
           province?: string
           risk_level?: string
+          seller_display_name?: string
           seller_id?: string
+          serial_number?: string | null
           status?: string
           title?: string
+          video_path?: string | null
           video_url?: string | null
           views?: number
         }
@@ -523,6 +538,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      activate_marketplace_profile: {
+        Args: { requested_role: string }
+        Returns: undefined
+      }
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
       settle_vault_order: {
         Args: {

@@ -10,6 +10,11 @@ export type Listing = {
   title: string;
   enTitle: string;
   description?: string;
+  sellerId?: string;
+  images?: string[];
+  status?: string;
+  neighborhood?: string;
+  serialNumber?: string;
   price: number;
   category: string;
   province: string;
@@ -96,8 +101,8 @@ export function receiptMatchesTotal(amount: number, price: number, fee: number) 
 }
 
 export type AppRole = "guest" | "buyer" | "seller" | "admin";
-const SELLER_PANELS = ["publish", "dashboard", "identity"];
-const MEMBER_PANELS = ["chat", "wallet", "notifications", "report", "review", "vault", "receipt", "delivery"];
+const SELLER_PANELS = ["publish", "dashboard"];
+const MEMBER_PANELS = ["identity", "chat", "wallet", "notifications", "report", "review", "vault", "receipt", "delivery"];
 
 export function canOpenPanel(role: AppRole, panel: string) {
   if (panel === "admin") return role === "admin";
