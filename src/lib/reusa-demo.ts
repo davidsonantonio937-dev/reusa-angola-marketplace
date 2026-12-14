@@ -82,7 +82,7 @@ export function releaseVaultFunds(code: string, expectedCode: string, attempts: 
   return { status: "released" as const, attempts };
 }
 
-export function canViewReleaseCode(role: "guest" | "buyer" | "seller" | "admin") {
+export function canViewReleaseCode(role: "guest" | "buyer" | "seller" | "admin" | "agent") {
   return role === "buyer";
 }
 
@@ -100,11 +100,12 @@ export function receiptMatchesTotal(amount: number, price: number, fee: number) 
   return amount === price + fee;
 }
 
-export type AppRole = "guest" | "buyer" | "seller" | "admin";
+export type AppRole = "guest" | "buyer" | "seller" | "admin" | "agent";
 const SELLER_PANELS = ["publish", "dashboard"];
 const MEMBER_PANELS = ["identity", "chat", "wallet", "notifications", "report", "review", "vault", "receipt", "delivery"];
 
 export function canOpenPanel(role: AppRole, panel: string) {
+  if (panel === "agent") return role === "agent";
   if (panel === "admin") return role === "admin";
   if (SELLER_PANELS.includes(panel)) return role === "seller";
   if (MEMBER_PANELS.includes(panel)) return role === "buyer" || role === "seller";

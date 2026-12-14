@@ -1,11 +1,17 @@
-# REUSA AO
-- [ ] Corrigir login por email/palavra-passe (comprador e vendedor): "Não foi possível entrar. Verifica o email e a palavra-passe."
-- [ ] Corrigir escrita nos campos do formulário de entrar/registar (só Google e Lovable funcionam)
-- [ ] Login só entra se a conta já existir; mensagem clara quando não existe
-- [ ] Fotos e vídeo de um anúncio novo têm de sobreviver à atualização da página
-- [ ] Publicar o anúncio em 6 etapas (hoje são 3)
-- [ ] Administração: gerir disputas e mostrar o registo de todas as ações
-- [ ] Selos de confiança Bronze, Prata, Ouro e Diamante
-- [x] Notificações marcáveis: marcar cada linha, contador de não lidas, estado guardado
-- [x] Garantir resultados em todas as categorias e limpar filtros herdados ao trocar de categoria
-- [x] Separar comprador/vendedor/visitante/admin, vídeo do produto, chat, compra até ao comprovativo, taxa configurável, código em 4 caixas
+# REUSA AO — atualização do prompt mestre
+
+## Entrega atual em verificação
+- [ ] Testar publicação em seis etapas, falha de gravação sem falso sucesso e persistência de fotos/vídeo.
+- [ ] Testar alternância comprador/vendedor na mesma conta e isolamento dos anúncios.
+- [ ] Testar avisos de chat, taxas separadas, Passaporte e custódia/disputas demonstrativas.
+- [ ] Aplicar e testar a nova paleta, idiomas, ecrãs de ajuda e adaptação a telemóvel.
+
+## Integrações e próximas fases do briefing (não apresentar como concluídas)
+- [ ] Verificação real de identidade e SMS: aguarda serviço autorizado; manter acessos atuais, por escolha do utilizador.
+- [ ] Análise por IA/antivírus de todos os ficheiros, transcrição de voz e moderação de chat no servidor.
+- [ ] Passaporte persistente completo, proprietários, denúncias, revenda por captura ao vivo e Meus Produtos.
+- [ ] Reservas atómicas, prazos, arquivo automático, pagamentos, Cofre, transferências e reembolsos: aguarda prestador financeiro autorizado.
+- [ ] Gestão real de Agentes/Pontos, cadeia de custódia, QR/PDF e entrega autorizada integrada.
+- [ ] Administração completa: permissões, fichas, medidas, apoio, auditoria persistente e decisões duplas reais.
+- [ ] Chat real multiutilizador: voz, anexos protegidos, bloqueio, silenciar, denunciar e atualização em tempo real.
+- [ ] Perfil completo: fotografia, segurança, sessões, privacidade e exportação/eliminação com confirmação.

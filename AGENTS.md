@@ -33,3 +33,11 @@ use the editor.
 
 - Treat the escrow, payment receipt checks, identity checks, SMS and administrative workflow as an explicitly non-financial demo until independently verified payment and identity providers are connected; buyer and seller release-code transitions must not bypass the server/database authorization function.
 - Keep presentation-only actors and sample transaction state client-side; never use demo actors for backend writes or store buyer release codes, so demonstrations cannot grant real permissions or expose the code across reloads.
+
+## Master specification architecture
+- Keep client-safe publication, reputation and fee rules in `src/lib/reusa-rules.ts`, with rule-level tests, so UI validation matches stored-data requirements.
+- Real listings and their files belong in Lovable Cloud; only explicitly labelled demo listings may use browser persistence, so real sellers survive reloads and devices.
+- User-owned listing operations must use stable account IDs and await the database response before announcing success; names never authorize ownership.
+- `activate_marketplace_profile` may grant only buyer/seller capabilities to existing marketplace members; agent/admin privileges never come from a profile switch.
+- Preparation and custody demo components live in `src/components/reusa/trust-panels.tsx` and never approve real identities or release funds.
+- The authoritative product briefing is retained in `.lovable/specs/reusa-master.md`; pending integrations are tracked separately rather than represented as completed features.

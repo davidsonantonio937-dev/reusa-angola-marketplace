@@ -1,5 +1,5 @@
 import * as React from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import marketplaceBanner from "@/assets/reusa-marketplace-banner.jpg";
 import {
   ArrowDown,
@@ -56,6 +56,7 @@ import {
   X,
 } from "lucide-react";
 import { Toaster, toast } from "sonner";
+import { IdentityPreparation, PassportRecord, AgentDemo, DisputeDemo } from "@/components/reusa/trust-panels";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { publicationError, firstPublicationError, protectedPurchaseBreakdown, reputationBadge, CHAT_SAFETY, maskChatContacts } from "@/lib/reusa-rules";
 import { supabase } from "@/integrations/supabase/client";
@@ -106,9 +107,10 @@ export const Route = createFileRoute("/")({
 });
 
 type Language = "pt" | "en";
-type Role = "guest" | "buyer" | "seller" | "admin";
+type Role = "guest" | "buyer" | "seller" | "admin" | "agent";
 type Panel =
   | "home"
+  | "agent"
   | "search"
   | "profile"
   | "chat"
@@ -1012,16 +1014,22 @@ function ReusaApp() {
   const [conversations, setConversations] = React.useState<Conversation[]>([]);
   const [activeConversation, setActiveConversation] = React.useState("");
   const [messageDraft, setMessageDraft] = React.useState("");
+  const [chatSafetyOpen, setChatSafetyOpen] = React.useState(false);
+  const [chatSafetyAccepted, setChatSafetyAccepted] = React.useState(false);
   const [offerDraft, setOfferDraft] = React.useState("");
   const [orders, setOrders] = React.useState<OrderDemo[]>([]);
   const [orderId, setOrderId] = React.useState("");
   const [paymentMethod, setPaymentMethod] = React.useState("Multicaixa Express");
   const [feePercent, setFeePercent] = React.useState(DEFAULT_FEE_PERCENT);
+  const [buyerProtectionFee, setBuyerProtectionFee] = React.useState(1000);
+  const [paymentConditionsAccepted, setPaymentConditionsAccepted] = React.useState(false);
   const [codeDigits, setCodeDigits] = React.useState(["", "", "", ""]);
   const codeRefs = React.useRef<(HTMLInputElement | null)[]>([]);
   React.useEffect(() => {
     const saved = Number(localStorage.getItem("reusa-fee"));
     if (saved > 0 && saved < 50) setFeePercent(saved);
+    const savedBuyer = localStorage.getItem("reusa-buyer-fee");
+    if (savedBuyer !== null && Number.isFinite(Number(savedBuyer)) && Number(savedBuyer) >= 0) setBuyerProtectionFee(Number(savedBuyer));
   }, []);
   const [receiptFile, setReceiptFile] = React.useState<File | null>(null);
   const [receiptAmount, setReceiptAmount] = React.useState("");
@@ -1241,9 +1249,9 @@ function ReusaApp() {
     setModal("none");
     setPendingFormError("");
   }
-  function enterDemo(nextRole: "buyer" | "seller" | "admin") {
+  function enterDemo(nextRole: "buyer" | "seller" | "admin" | "agent") {
     const demoName =
-      nextRole === "buyer" ? "Davi Apresentação" : nextRole === "seller" ? "Ana Manuel" : "Moderação Demo";
+      nextRole === "buyer" ? "Davi Apresentação" : nextRole === "seller" ? "Ana Manuel" : nextRole === "agent" ? "Agente de Viana (fictício)" : "Moderação Demo";
     setDemoMode(true);
     setRole(nextRole);
     setActiveAccount({
@@ -1253,7 +1261,7 @@ function ReusaApp() {
       account_type: nextRole,
     });
     setAuthMode("choose");
-    setPanel(nextRole === "seller" ? "dashboard" : nextRole === "admin" ? "admin" : "home");
+    setPanel(nextRole === "seller" ? "dashboard" : nextRole === "admin" ? "admin" : nextRole === "agent" ? "agent" : "home");
     setModal("none");
   }
   function showAuth(nextRole: "buyer" | "seller" = "buyer", mode: "choose" | "login" | "signup" = "choose") {
@@ -1307,6 +1315,7 @@ function ReusaApp() {
     setState((old) => ({ ...old, notices: old.notices.map((item) => ({ ...item, read: true })) }));
   }
   function toggleFavorite(item: Listing) {
+    if (role === "agent" || role === "admin") return;
     if (role === "guest") {
       showAuth("buyer");
       return;
@@ -1396,12 +1405,14 @@ function ReusaApp() {
         );
         return;
       }
+      if (item.sellerId === activeAccount?.id || (!item.sellerId && item.seller === activeAccount?.full_name)) { toast.error(lang === "pt" ? "Não podes comprar o teu próprio anúncio." : "You cannot buy your own listing."); return; }
+      setPaymentConditionsAccepted(false);
       const id = crypto.randomUUID();
       const order: OrderDemo = {
         id,
         listing: item,
         price: item.price,
-        fee: vaultBreakdown(item.price, feePercent).fee,
+        fee: protectedPurchaseBreakdown(item.price, feePercent, buyerProtectionFee).buyerFee,
         method: paymentMethod,
         status: "receipt_review",
         attempts: 0,
@@ -1428,20 +1439,13 @@ function ReusaApp() {
         setAuthError(authErrorMessage(error?.message ?? L.invalidLogin, lang));
         return;
       }
-      const accountType = data.user.user_metadata["account_type"] === "seller" ? "seller" : "buyer";
-      if (accountType !== authRole) {
-        await supabase.auth.signOut();
-        setAuthError(
-          lang === "pt"
-            ? accountType === "seller"
-              ? "Esta conta é de vendedor. Usa «Entrar como vendedor»."
-              : "Esta conta é de comprador. Usa «Entrar como comprador»."
-            : accountType === "seller"
-              ? "This is a seller account. Use “Sign in as seller”."
-              : "This is a buyer account. Use “Sign in as buyer”.",
-        );
-        return;
+      const { data: roles, error: roleError } = await supabase.from("user_roles").select("role").eq("user_id", data.user.id);
+      if (roleError || !roles?.some(row => row.role === "buyer" || row.role === "seller")) { await supabase.auth.signOut(); setAuthError(L.invalidLogin); return; }
+      if (!roles.some(row => row.role === authRole)) {
+        const { error: activationError } = await supabase.rpc("activate_marketplace_profile", { requested_role: authRole });
+        if (activationError) { await supabase.auth.signOut(); setAuthError(L.invalidLogin); return; }
       }
+      const accountType = authRole;
       setDemoMode(false);
       setActiveAccount({
         id: data.user.id,
@@ -1510,6 +1514,17 @@ function ReusaApp() {
       return;
     }
     if (!result.redirected) navigate("home");
+  }
+  async function switchMarketplaceProfile() {
+    if (!activeAccount || !["buyer", "seller"].includes(role)) return;
+    const next = role === "buyer" ? "seller" : "buyer";
+    if (!demoMode) {
+      const { error } = await supabase.rpc("activate_marketplace_profile", { requested_role: next });
+      if (error) { toast.error(lang === "pt" ? "Não foi possível ativar este perfil. Tenta novamente." : "Could not activate this profile. Try again."); return; }
+    }
+    setRole(next); setActiveAccount(old => old ? { ...old, account_type: next } : old);
+    setPanel(next === "seller" ? "dashboard" : "home"); setModal("none");
+    toast.success(lang === "pt" ? `Perfil de ${next === "seller" ? "vendedor" : "comprador"} ativado na mesma conta.` : `${next} profile activated on the same account.`);
   }
   async function signOut() {
     if (!demoMode) await supabase.auth.signOut();
@@ -1735,7 +1750,7 @@ function ReusaApp() {
         seller: sellerAccount.full_name,
         rating: 5,
         passport: "",
-        verified: true,
+        verified: demoMode,
         views: 0,
         messages: 0,
         risk: evaluateListingPrice(Number(publishPrice)),
@@ -2134,6 +2149,10 @@ function ReusaApp() {
   function postMessage(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!conversation || !messageDraft.trim()) return;
+    if (!chatSafetyAccepted) { setChatSafetyOpen(true); toast.error(lang === "pt" ? "Lê e aceita o aviso de segurança antes de enviar." : "Read and accept the safety notice before sending."); return; }
+    const checked = maskChatContacts(messageDraft.trim());
+    if (checked.masked) toast.warning(lang === "pt" ? "Por segurança, não podes partilhar contactos neste chat." : "For safety, you cannot share contacts in this chat.");
+    if (checked.offPlatform) toast.warning(CHAT_SAFETY[lang]);
     setConversations((old) =>
       old.map((item) =>
         item.id === conversation.id
@@ -2144,7 +2163,7 @@ function ReusaApp() {
                 {
                   id: String(Date.now()),
                   sender: activeAccount?.full_name ?? "",
-                  body: messageDraft.trim(),
+                  body: checked.text,
                   mine: true,
                 },
               ],
@@ -2264,6 +2283,7 @@ function ReusaApp() {
           demoMode ? (item.sellerId === activeAccount.id || (!item.sellerId && item.seller === activeAccount.full_name)) : item.sellerId === activeAccount.id,
       )
     : [];
+  const sellerReputation = reputationBadge({ daysActive: demoMode ? 45 : 0, sales: demoMode ? 12 : orders.filter(order => order.status === "released" && order.listing.sellerId === activeAccount?.id).length, rating: demoMode ? 4.8 : 0, complaints: 0, fastReplies: demoMode, troubleFreeDays: demoMode ? 45 : 0, firstSaleWellReviewed: demoMode });
   const userOrders = activeAccount
     ? orders.filter((item) =>
         role === "seller"
@@ -2460,6 +2480,7 @@ function ReusaApp() {
               ))}
             </nav>
             <div className="header-actions">
+              <Link to="/help" className="icon-button" aria-label={lang === "pt" ? "Centro de ajuda" : "Help center"}><CircleHelp size={16} /></Link>
               {role === "guest" ? (
                 <Button className="header-login" variant="ghost" size="sm" onClick={() => showAuth()}>
                   {L.signIn}
@@ -2507,6 +2528,7 @@ function ReusaApp() {
                   {L.listItem}
                 </Button>
               )}
+              {(role === "buyer" || role === "seller") && <Button variant="outline" size="sm" onClick={switchMarketplaceProfile} aria-label={lang === "pt" ? "Alternar perfil" : "Switch profile"}>{role === "buyer" ? (lang === "pt" ? "Vender" : "Sell") : (lang === "pt" ? "Comprar" : "Buy")}</Button>}
               {role !== "guest" && (
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -2538,6 +2560,7 @@ function ReusaApp() {
               <button onClick={() => enterDemo("buyer")}>{L.buyer}</button>
               <button onClick={() => enterDemo("seller")}>{L.seller}</button>
               <button onClick={() => enterDemo("admin")}>{L.admin}</button>
+              <button onClick={() => enterDemo("agent")}>{lang === "pt" ? "Agente (demo)" : "Agent (demo)"}</button>
             </div>
           </aside>
         )}
@@ -3268,9 +3291,10 @@ function ReusaApp() {
                         </SelectContent>
                       </Select>
                     </div>
-                </div>
+                  </div>
+                </>
               )}
-              {publishStep === 3 && (
+              {publishStep === 2 && (
                 <div className="content-form-grid">
                     <InputField
                       label={L.title}
@@ -3306,10 +3330,9 @@ function ReusaApp() {
                         }
                       />
                     </div>
-                  </div>
-                </>
+                </div>
               )}
-              {publishStep === 2 && (
+              {publishStep === 3 && (
                 <>
                   <div className="form-section-title">
                     <span className="form-step-icon">
@@ -3471,6 +3494,8 @@ function ReusaApp() {
 
         {panel === "dashboard" && (
           <main className="page-shell interior-page dashboard-page">
+            {!demoMode && savedListings.isError && <div role="alert" className="privacy-callout">{lang === "pt" ? "Não foi possível carregar os teus anúncios." : "Could not load your listings."}<Button variant="outline" onClick={() => void savedListings.refetch()}>{lang === "pt" ? "Tentar de novo" : "Try again"}</Button></div>}
+            {!demoMode && savedListings.isPending && <p role="status">{lang === "pt" ? "A carregar anúncios…" : "Loading listings…"}</p>}
             <div className="dashboard-intro">
               <div>
                 <div className="eyebrow">{L.forSeller}</div>
@@ -3520,7 +3545,7 @@ function ReusaApp() {
               </div>
               <div className="stat-tile trust-stat">
                 <span>{L.sellerBadge}</span>
-                <strong>Prata</strong>
+                <strong>{sellerReputation ?? (lang === "pt" ? "Sem selo" : "No badge")}</strong>
                 <BadgeCheck size={17} />
               </div>
             </div>
@@ -3711,90 +3736,8 @@ function ReusaApp() {
           </main>
         )}
 
-        {panel === "identity" && (
-          <main className="page-shell form-page">
-            <button className="breadcrumbs" onClick={() => navigate("dashboard")}>
-              <ArrowLeft size={15} />
-              {L.sellerDashboard}
-            </button>
-            <div className="form-page-heading">
-              <div className="eyebrow">MAIS SEGURANÇA</div>
-              <h1>{L.identityTitle}</h1>
-              <p>{L.identityDescription}</p>
-            </div>
-            <form className="content-form" onSubmit={(event) => void submitIdentity(event)}>
-              <div className="privacy-callout">
-                <LockKeyhole size={17} />
-                <span>
-                  {lang === "pt"
-                    ? "Os teus documentos são privados e não aparecem no teu perfil público."
-                    : "Your documents are private and never appear on your public profile."}
-                </span>
-              </div>
-              <div className="upload-field">
-                <Label>{L.idFront} *</Label>
-                <label className="upload-dropzone small-dropzone">
-                  <User size={18} />
-                  <strong>{identityFront?.name ?? L.addPhoto}</strong>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,application/pdf"
-                    className="sr-only"
-                    onChange={(event) => setIdentityFront(event.target.files?.[0] ?? null)}
-                  />
-                </label>
-              </div>
-              <div className="upload-field">
-                <Label>{L.selfie} *</Label>
-                <label className="upload-dropzone small-dropzone">
-                  <Camera size={18} />
-                  <strong>{identitySelfie?.name ?? L.addPhoto}</strong>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    className="sr-only"
-                    onChange={(event) => setIdentitySelfie(event.target.files?.[0] ?? null)}
-                  />
-                </label>
-              </div>
-              <div className="sms-demo-box">
-                <div>
-                  <BadgeCheck size={18} />
-                  <span>{L.verifyPhone}</span>
-                </div>
-                <InputField
-                  id="sms-code"
-                  label={L.phoneCode}
-                  value={smsEntered ? "482910" : ""}
-                  onChange={(value) => setSmsEntered(value.trim().length >= 6)}
-                  placeholder="000000"
-                  min={6}
-                  max={6}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setSmsEntered(true);
-                    notify(lang === "pt" ? "Número confirmado na demonstração." : "Number verified in demo.");
-                  }}
-                >
-                  {lang === "pt" ? "Confirmar número" : "Verify number"}
-                </Button>
-              </div>
-              {pendingFormError && (
-                <p className="inline-error" role="alert">
-                  {pendingFormError}
-                </p>
-              )}
-              <Button type="submit" className="form-primary">
-                {L.confirmIdentity}
-                <ArrowRight size={16} />
-              </Button>
-            </form>
-          </main>
-        )}
+        {panel === "identity" && <IdentityPreparation lang={lang} demo={demoMode} phone={authPhone || (demoMode ? "923000456" : "")} onBack={() => navigate(role === "seller" ? "dashboard" : "home")} />}
+        {panel === "agent" && role === "agent" && demoMode && <AgentDemo lang={lang} onBack={() => navigate("home")} />}
 
         {panel === "passport" && (
           <main className="page-shell form-page passport-page">
@@ -3809,36 +3752,7 @@ function ReusaApp() {
               <h1>{L.passportTitle}</h1>
               <p>{L.passportExplain}</p>
             </div>
-            <section className="passport-record">
-              <div className="passport-record-mark">
-                <TicketCheck size={29} />
-              </div>
-              <div>
-                <span className="eyebrow">PASSAPORTE EM DESTAQUE</span>
-                <h2>{listings.find((item) => item.passport)?.title || SEED_LISTINGS[0]?.title}</h2>
-                <strong>{listings.find((item) => item.passport)?.passport || "AO-IPHONE-8842"}</strong>
-              </div>
-              <Badge variant="secondary">
-                <ShieldCheck size={13} /> {L.authentic}
-              </Badge>
-            </section>
-            <div className="passport-record-details">
-              <div>
-                <span>1º</span>
-                <strong>{lang === "pt" ? "Registo de origem" : "Original registration"}</strong>
-                <p>{lang === "pt" ? "Identidade do anúncio confirmada" : "Listing identity confirmed"}</p>
-              </div>
-              <div>
-                <span>2º</span>
-                <strong>{lang === "pt" ? "Registo do estado" : "Condition record"}</strong>
-                <p>{lang === "pt" ? "Produto testado em vídeo" : "Product verified on video"}</p>
-              </div>
-              <div>
-                <span>3º</span>
-                <strong>{L.zeroComplaints}</strong>
-                <p>{L.ownerHistory}</p>
-              </div>
-            </div>
+            <PassportRecord lang={lang} item={selected?.passport ? selected : listings.find(item => item.passport)} demo={demoMode} verified={role !== "guest"} onVerify={() => role === "guest" ? showAuth() : navigate("identity")} onReport={() => { const item = selected?.passport ? selected : listings.find(item => item.passport); if (item) reportItem(item); }} onDetail={() => { const item = selected?.passport ? selected : listings.find(item => item.passport); if (item) openDetail(item); }} />
             {role === "seller" ? (
               <form className="content-form passport-builder" onSubmit={(event) => void createPassport(event)}>
                 <div className="form-section-title">
@@ -4020,9 +3934,18 @@ function ReusaApp() {
                   </div>
                   <div className="chat-secure-note">
                     <LockKeyhole size={13} />
-                    {L.safeTrade}
+                    <span>{CHAT_SAFETY[lang]}</span>
+                    <Button variant="link" size="sm" onClick={() => setChatSafetyOpen(value => !value)}>{lang === "pt" ? "Saber mais" : "Learn more"}</Button>
                   </div>
+                  {(chatSafetyOpen || !chatSafetyAccepted) && <section className="chat-safety-details">
+                    <h3>{lang === "pt" ? "Proteção dentro da plataforma" : "Protection within the platform"}</h3>
+                    <p>{CHAT_SAFETY[lang]}</p>
+                    <p>{lang === "pt" ? "As regras de proteção aplicam-se ao Cofre e à entrega no Ponto Seguro. Pagamentos diretos e acordos por outras redes não permitem recuperar valores pela REUSA AO. A proteção reduz o risco, mas não o elimina." : "Protection rules apply to the Vault and Safe Point delivery. REUSA AO cannot recover direct payments or off-platform deals. Protection reduces risk, but does not eliminate it."}</p>
+                    <p>{lang === "pt" ? "Demonstração: contactos explícitos são ocultados por regras de texto. Não existe ainda análise por IA no servidor." : "Demo: explicit contacts are masked by text rules. Server-side AI analysis is not yet connected."}</p>
+                    <label className="terms-label"><Checkbox checked={chatSafetyAccepted} onCheckedChange={value => { setChatSafetyAccepted(value === true); setChatSafetyOpen(false); }} />{lang === "pt" ? "Li e compreendi" : "I have read and understood"}</label>
+                  </section>}
                   <div className="chat-bubbles">
+                    <div className="chat-system-card">{CHAT_SAFETY[lang]}</div>
                     {conversation.messages.map((message) => (
                       <div key={message.id} className={`chat-message ${message.mine ? "mine" : "theirs"}`}>
                         <span>{message.body}</span>
@@ -4355,7 +4278,7 @@ function ReusaApp() {
               </div>
               <div>
                 <span>
-                  {L.fee} ({feePercent}%)
+                  {lang === "pt" ? "Taxa de proteção do comprador" : "Buyer protection fee"}
                 </span>
                 <strong>{money(activeOrder.fee)}</strong>
               </div>
@@ -4368,16 +4291,19 @@ function ReusaApp() {
               <ShieldCheck size={18} />
               <span>{L.vaultNote}</span>
             </div>
+            <div className="privacy-callout"><MapPin size={18} /><span>{lang === "pt" ? "Ponto Seguro Viana · Local fictício de demonstração · Segunda a sábado, 09:00–17:00. Pagamento e entrega simulados; não transfiras dinheiro real." : "Viana Safe Point · Fictional demo location · Monday–Saturday, 09:00–17:00. Simulated payment and delivery; do not transfer real money."}</span></div>
             <form
               className="content-form receipt-form"
               onSubmit={(event) => {
                 event.preventDefault();
+                if (!paymentConditionsAccepted) { toast.error(lang === "pt" ? "Aceita as condições de entrega antes de continuar." : "Accept delivery conditions to continue."); return; }
                 setOrders((old) =>
                   old.map((order) => (order.id === activeOrder?.id ? { ...order, method: paymentMethod } : order)),
                 );
                 navigate("receipt");
               }}
             >
+              <label className="terms-label"><Checkbox checked={paymentConditionsAccepted} onCheckedChange={value => setPaymentConditionsAccepted(value === true)} />{lang === "pt" ? "Li e aceito os prazos de depósito e levantamento (48 horas) e a taxa de não levantamento apresentada na demonstração: 3%, mínimo 1.000 Kz, máximo 10.000 Kz." : "I accept the deposit and collection deadlines (48 hours) and demo non-collection fee: 3%, minimum 1,000 Kz, maximum 10,000 Kz."}</label>
               <div className="space-y-2">
                 <Label>{L.paymentMethod} *</Label>
                 <Select value={paymentMethod} onValueChange={setPaymentMethod}>
@@ -4628,6 +4554,7 @@ function ReusaApp() {
               </div>
               <Shield className="admin-heading-icon" size={24} />
             </div>
+            {demoMode && <DisputeDemo lang={lang} />}
             <div className="admin-demo-notice">
               <ShieldAlert size={17} />
               {L.adminHint}
@@ -4642,7 +4569,9 @@ function ReusaApp() {
                   );
                   return;
                 }
+                if (!Number.isFinite(buyerProtectionFee) || buyerProtectionFee < 0) { toast.error(L.required); return; }
                 localStorage.setItem("reusa-fee", String(feePercent));
+                localStorage.setItem("reusa-buyer-fee", String(buyerProtectionFee));
                 toast.success(
                   lang === "pt"
                     ? `Taxa da plataforma definida em ${feePercent}% (demonstração).`
@@ -4651,6 +4580,8 @@ function ReusaApp() {
               }}
             >
               <Label htmlFor="fee-input">{lang === "pt" ? "Taxa da plataforma (%)" : "Platform fee (%)"}</Label>
+              <Label htmlFor="buyer-protection-fee">{lang === "pt" ? "Taxa de proteção do comprador (Kz, demonstração)" : "Buyer protection fee (Kz, demo)"}</Label>
+              <Input id="buyer-protection-fee" type="number" min={0} value={buyerProtectionFee} onChange={event => setBuyerProtectionFee(Number(event.target.value))} />
               <Input
                 id="fee-input"
                 type="number"
@@ -4797,7 +4728,7 @@ function ReusaApp() {
                         src={selected.video}
                         controls
                         playsInline
-                        preload="metadata"
+                        preload="none"
                         poster={selected.image}
                         aria-label={lang === "pt" ? "Vídeo do produto (10 s)" : "Product video (10 s)"}
                       />
@@ -4807,7 +4738,7 @@ function ReusaApp() {
                       </p>
                     )}
                     <div className="detail-thumbnails">
-                      {[selected.image, selected.image, selected.image].map((image, index) => (
+                      {(selected.images?.length ? selected.images : [selected.image]).map((image, index) => (
                         <button
                           onClick={() => setDetailGallery(image)}
                           className={(detailGallery || selected.image) === image && index === 0 ? "selected" : ""}
@@ -4900,6 +4831,7 @@ function ReusaApp() {
                         </span>
                       )}
                     </div>
+                    <p className="chat-system-card">{lang === "pt" ? "Compra protegida REUSA AO: paga e recebe só pela plataforma. Neste protótipo, pagamentos e entrega são simulados." : "REUSA AO protected purchase: pay and receive only through the platform. Payments and delivery in this prototype are simulated."}</p>
                     <div className="detail-actions">
                       <Button
                         className="detail-buy"
