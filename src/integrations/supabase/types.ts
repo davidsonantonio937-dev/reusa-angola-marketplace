@@ -321,8 +321,12 @@ export type Database = {
           listing_id: string
           owner_history: NonNullable<Json>
           passport_code: string
+          photo_path: string | null
           photo_url: string
+          serial_number: string | null
           submitted_by: string
+          verification_status: string
+          video_path: string | null
           video_url: string
         }
         ComputedFields: never
@@ -333,8 +337,12 @@ export type Database = {
           listing_id: string
           owner_history?: NonNullable<Json>
           passport_code: string
+          photo_path?: string | null
           photo_url: string
+          serial_number?: string | null
           submitted_by: string
+          verification_status?: string
+          video_path?: string | null
           video_url: string
         }
         Update: {
@@ -344,8 +352,12 @@ export type Database = {
           listing_id?: string
           owner_history?: NonNullable<Json>
           passport_code?: string
+          photo_path?: string | null
           photo_url?: string
+          serial_number?: string | null
           submitted_by?: string
+          verification_status?: string
+          video_path?: string | null
           video_url?: string
         }
         Relationships: [
@@ -551,6 +563,18 @@ export type Database = {
           _release_hash?: string
         }
         Returns: Json
+      }
+      submit_product_passport: {
+        Args: {
+          code: string
+          photo: string
+          photo_storage_path: string
+          product_listing: string
+          serial: string
+          video: string
+          video_storage_path: string
+        }
+        Returns: undefined
       }
     }
     Enums: {

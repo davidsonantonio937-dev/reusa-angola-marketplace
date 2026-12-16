@@ -1069,6 +1069,11 @@ function ReusaApp() {
       setListings([...repaired, ...SEED_LISTINGS]);
     }
 
+    void loadDemoListings().then(saved => {
+      if (!saved.length) return;
+      setListings(old => [...saved, ...old.filter(item => !saved.some(row => row.id === item.id))]);
+      setState(old => ({ ...old, ownListings: saved }));
+    });
     setConversations(readLocal<Conversation[]>("reusa-demo-conversations", []));
     setOrders(readLocal<OrderDemo[]>("reusa-demo-orders", []));
     void supabase.auth.getSession().then(({ data }) => {
@@ -1158,7 +1163,7 @@ function ReusaApp() {
           "reusa-demo-state",
           JSON.stringify({
             ...state,
-            ownListings: state.ownListings?.filter(item => !item.sellerId || item.sellerId.startsWith("demo-")).map((item) => ({ ...item, video: undefined })),
+            ownListings: state.ownListings?.filter(item => !item.sellerId || item.sellerId.startsWith("demo-")).map((item) => ({ ...item, image: "", images: [], video: undefined })),
           }),
         );
       } catch {}
@@ -1172,7 +1177,7 @@ function ReusaApp() {
           JSON.stringify(
             listings
               .filter((item) => !SEED_LISTINGS.some((sample) => sample.id === item.id) && (!item.sellerId || item.sellerId.startsWith("demo-")))
-              .map((item) => ({ ...item, video: undefined })),
+              .map((item) => ({ ...item, image: "", images: [], video: undefined })),
           ),
         );
       } catch {}
@@ -1332,7 +1337,7 @@ function ReusaApp() {
     setDetailGallery(item.image);
     setPanelDetailTab(fromProfile ? "seller" : "details");
     setModal(fromProfile ? "profile" : "detail");
-    void getVideoFromIndexedDB(item.id).then((storedVideo) => {
+    if (!item.sellerId || item.sellerId.startsWith("demo-")) void getVideoFromIndexedDB(item.id).then((storedVideo) => {
       if (storedVideo) {
         setSelected((prev) => (prev && prev.id === item.id ? { ...prev, video: storedVideo } : prev));
       }
@@ -1515,6 +1520,51 @@ function ReusaApp() {
     }
     if (!result.redirected) navigate("home");
   }
+  const listingUpdateMutation = useMutation({
+    mutationFn: async ({ id, updates }: { id: string; updates: import("@/integrations/supabase/types").Database["public"]["Tables"]["listings"]["Update"] }) => {
+      if (!activeAccount || demoMode) throw new Error("session");
+      const { data, error } = await supabase.from("listings").update(updates).eq("id", id).eq("seller_id", activeAccount.id).select("id").single();
+      if (error || !data) throw new Error("save"); return data;
+    },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["marketplace-listings"] }); },
+  });
+  async function changeOwnListing(item: Listing, updates: { title?: string; price?: number; status?: string }) {
+    if (!activeAccount || (item.sellerId ? item.sellerId !== activeAccount.id : !demoMode || item.seller !== activeAccount.full_name)) { toast.error(L.genericErr); return; }
+    try {
+      if (!demoMode) await listingUpdateMutation.mutateAsync({ id: item.id, updates: { ...(updates.title ? { title: updates.title } : {}), ...(updates.price ? { price_kz: updates.price } : {}), ...(updates.status ? { status: updates.status } : {}) } });
+      const updated = { ...item, ...updates, ...(updates.title ? { enTitle: updates.title } : {}) };
+      if (demoMode) await saveDemoListing(updated);
+      setListings(old => old.map(row => row.id === item.id ? updated : row));
+      setState(old => ({ ...old, ownListings: old.ownListings.map(row => row.id === item.id ? updated : row) }));
+      if (updates.status) setPausedIds(old => updates.status === "paused" ? [...old.filter(id => id !== item.id), item.id] : old.filter(id => id !== item.id));
+      toast.success(lang === "pt" ? "Anúncio atualizado e guardado." : "Listing updated and saved.");
+    } catch { toast.error(lang === "pt" ? "Não foi possível guardar a alteração. Tenta novamente." : "Could not save this change. Try again."); }
+  }
+  function saveDemoListing(item: Listing): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open("reusa-demo-listings-v1", 1);
+      request.onupgradeneeded = () => { request.result.createObjectStore("listings"); };
+      request.onerror = () => reject(new Error("storage"));
+      request.onsuccess = () => {
+        const db = request.result; const tx = db.transaction("listings", "readwrite");
+        const stored = { ...item }; if (stored.video?.startsWith("blob:")) delete stored.video;
+        tx.objectStore("listings").put(stored, item.id);
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { db.close(); reject(new Error("storage")); };
+      };
+    });
+  }
+  function loadDemoListings(): Promise<Listing[]> {
+    return new Promise(resolve => {
+      const request = indexedDB.open("reusa-demo-listings-v1", 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("listings");
+      request.onerror = () => resolve([]);
+      request.onsuccess = () => {
+        const db = request.result; const tx = db.transaction("listings", "readonly");
+        const rows = tx.objectStore("listings").getAll(); rows.onsuccess = () => resolve(rows.result as Listing[]); rows.onerror = () => resolve([]); tx.oncomplete = () => db.close();
+      };
+    });
+  }
   async function switchMarketplaceProfile() {
     if (!activeAccount || !["buyer", "seller"].includes(role)) return;
     const next = role === "buyer" ? "seller" : "buyer";
@@ -1527,7 +1577,9 @@ function ReusaApp() {
     toast.success(lang === "pt" ? `Perfil de ${next === "seller" ? "vendedor" : "comprador"} ativado na mesma conta.` : `${next} profile activated on the same account.`);
   }
   async function signOut() {
+    await queryClient.cancelQueries(); queryClient.clear();
     if (!demoMode) await supabase.auth.signOut();
+    setListings(old => old.filter(item => !item.sellerId || item.sellerId.startsWith("demo-")));
     setDemoMode(false);
     setRole("guest");
     setActiveAccount(null);
@@ -1784,6 +1836,7 @@ function ReusaApp() {
         if (video) newListing.video = video.url; else delete newListing.video;
       }
 
+      if (demoMode) await saveDemoListing(newListing);
       setListings((previous) => [newListing, ...previous]);
       setState((prev) => ({
         ...prev,
@@ -3596,12 +3649,12 @@ function ReusaApp() {
               </div>
               {userListings.length > 0 ? (
                 <div className="listing-grid">
-                  {userListings.map((item, index) => (
+                  {userListings.filter(item => item.status !== "removed" && (tabFilter === "paused" ? (item.status === "paused" || pausedIds.includes(item.id)) : tabFilter === "sold" ? item.status === "sold" : (!item.status || item.status === "active") && !pausedIds.includes(item.id))).map((item, index) => (
                     <div key={item.id} className="own-listing">
                       <ListingCard item={item} index={index} />
                       <div className="own-listing-actions">
                         <Badge variant="outline">
-                          {pausedIds.includes(item.id)
+                          {(pausedIds.includes(item.id) || item.status === "paused")
                             ? lang === "pt"
                               ? "Pausado"
                               : "Paused"
@@ -3625,20 +3678,7 @@ function ReusaApp() {
                               toast.error(L.titleShort);
                               return;
                             }
-                            setListings((old) =>
-                              old.map((row) =>
-                                row.id === item.id
-                                  ? {
-                                      ...row,
-                                      title: title.trim(),
-                                      enTitle: title.trim(),
-                                      price,
-                                      risk: evaluateListingPrice(price),
-                                    }
-                                  : row,
-                              ),
-                            );
-                            toast.success(lang === "pt" ? "Anúncio atualizado." : "Listing updated.");
+                            void changeOwnListing(item, { title: title.trim(), price });
                           }}
                         >
                           {lang === "pt" ? "Editar" : "Edit"}
@@ -3647,20 +3687,11 @@ function ReusaApp() {
                           size="sm"
                           variant="outline"
                           onClick={() => {
-                            const paused = pausedIds.includes(item.id);
-                            setPausedIds((old) => (paused ? old.filter((id) => id !== item.id) : [...old, item.id]));
-                            toast.success(
-                              paused
-                                ? lang === "pt"
-                                  ? "Anúncio reativado e visível na pesquisa."
-                                  : "Listing reactivated."
-                                : lang === "pt"
-                                  ? "Anúncio pausado; já não aparece na pesquisa."
-                                  : "Listing paused; hidden from search.",
-                            );
+                            const paused = pausedIds.includes(item.id) || item.status === "paused";
+                            void changeOwnListing(item, { status: paused ? "active" : "paused" });
                           }}
                         >
-                          {pausedIds.includes(item.id)
+                          {(pausedIds.includes(item.id) || item.status === "paused")
                             ? lang === "pt"
                               ? "Reativar"
                               : "Reactivate"
@@ -3680,12 +3711,7 @@ function ReusaApp() {
                               )
                             )
                               return;
-                            setListings((old) => old.filter((row) => row.id !== item.id));
-                            setState((old) => ({
-                              ...old,
-                              ownListings: old.ownListings.filter((row) => row.id !== item.id),
-                            }));
-                            toast.success(lang === "pt" ? "Anúncio eliminado." : "Listing deleted.");
+                            void changeOwnListing(item, { status: "removed" });
                           }}
                         >
                           {lang === "pt" ? "Eliminar" : "Delete"}

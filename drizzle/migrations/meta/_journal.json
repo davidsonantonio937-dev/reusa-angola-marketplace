@@ -29,6 +29,20 @@
       "when": 1797120246484,
       "tag": "0003_reusa_listing_media_and_profile_switch",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797404685164,
+      "tag": "0004_reusa_listing_seller_authorization",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797404801032,
+      "tag": "0005_reusa_persist_product_passport",
+      "breakpoints": true
     }
   ]
 }
