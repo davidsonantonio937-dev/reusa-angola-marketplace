@@ -23,3 +23,13 @@
 - Passaporte demo: proprietários, separadores e filtro de denúncias; chat: consentimento e contactos ocultos; identidade: seis passos fictícios, PT/EN e tema.
 - Larguras 360, 390, 768, 1024 e 1440: início, loja e verificação sem deslocamento horizontal.
 - Agente e disputa: depósito incompleto bloqueado; conclusão apenas com dois pareceres distintos em demonstração.
+
+## Novo prompt por telas — trabalho atual
+- [ ] Substituir a administração decorativa por dashboard, fichas, medidas com aprovação dupla, verificações, anúncios, apoio e auditoria.
+- [ ] Ligar a submissão de verificação à revisão privada e persistente, sem conceder identidade real numa simulação.
+- [ ] Proteger medidas reais no servidor, impedir auto-medidas e manter transações pagas com caminho de resolução.
+- [ ] Acrescentar acesso próprio Admin/Agente e estados claros de permissão e ligação.
+- [ ] Testar percursos demo e permissões reais, idiomas e larguras.
+- [ ] Restantes telas e integrações do novo prompt: manter discriminadas; nunca anunciar como concluídas sem teste.
+
+- [ ] Aplicar a escolha atualizada: bloquear compras/publicação reais sem identidade aprovada, sem aprovação fictícia conceder permissões reais.

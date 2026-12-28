@@ -14,6 +14,176 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_controls: {
+        Row: {
+          buying_limited: boolean
+          chat_limited: boolean
+          reason: string
+          selling_limited: boolean
+          status: string
+          suspended_until: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          buying_limited?: boolean
+          chat_limited?: boolean
+          reason?: string
+          selling_limited?: boolean
+          status?: string
+          suspended_until?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          buying_limited?: boolean
+          chat_limited?: boolean
+          reason?: string
+          selling_limited?: boolean
+          status?: string
+          suspended_until?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_controls_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admin_permissions: {
+        Row: {
+          areas: string[]
+          principal: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          areas?: string[]
+          principal?: boolean
+          user_id: string
+        }
+        Update: {
+          areas?: string[]
+          principal?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_permissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      administrative_measures: {
+        Row: {
+          action: string
+          applied_at: string | null
+          approved_by: string | null
+          created_at: string
+          expires_at: string | null
+          id: string
+          proposed_by: string
+          reason: string
+          status: string
+          target_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          applied_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          proposed_by: string
+          reason: string
+          status?: string
+          target_id: string
+        }
+        Update: {
+          action?: string
+          applied_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          proposed_by?: string
+          reason?: string
+          status?: string
+          target_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "administrative_measures_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "administrative_measures_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "administrative_measures_target_id_fkey"
+            columns: ["target_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      audit_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          details: NonNullable<Json>
+          id: string
+          reason: string
+          target_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          reason: string
+          target_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          reason?: string
+          target_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       conversations: {
         Row: {
           buyer_id: string
@@ -142,6 +312,36 @@ export type Database = {
           {
             foreignKeyName: "listings_seller_id_fkey"
             columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketplace_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value: number
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_settings_updated_by_fkey"
+            columns: ["updated_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -526,6 +726,68 @@ export type Database = {
           },
         ]
       }
+      support_requests: {
+        Row: {
+          answered_by: string | null
+          created_at: string
+          description: string
+          id: string
+          related_measure: string | null
+          response: string
+          status: string
+          subject: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answered_by?: string | null
+          created_at?: string
+          description: string
+          id?: string
+          related_measure?: string | null
+          response?: string
+          status?: string
+          subject: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          answered_by?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          related_measure?: string | null
+          response?: string
+          status?: string
+          subject?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_requests_answered_by_fkey"
+            columns: ["answered_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_requests_related_measure_fkey"
+            columns: ["related_measure"]
+            isOneToOne: false
+            referencedRelation: "administrative_measures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -545,6 +807,109 @@ export type Database = {
         }
         Relationships: []
       }
+      verification_drafts: {
+        Row: {
+          payload: NonNullable<Json>
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          payload?: NonNullable<Json>
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          payload?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "verification_drafts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      verification_submissions: {
+        Row: {
+          back_path: string
+          birth_date: string
+          consent: boolean
+          created_at: string
+          document_number: string
+          expiry_date: string
+          front_path: string
+          full_name: string
+          id: string
+          phone: string
+          reason: string
+          reviewed_by: string | null
+          selfie_path: string
+          simulation: boolean
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          back_path: string
+          birth_date: string
+          consent?: boolean
+          created_at?: string
+          document_number: string
+          expiry_date: string
+          front_path: string
+          full_name: string
+          id?: string
+          phone: string
+          reason?: string
+          reviewed_by?: string | null
+          selfie_path: string
+          simulation?: boolean
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          back_path?: string
+          birth_date?: string
+          consent?: boolean
+          created_at?: string
+          document_number?: string
+          expiry_date?: string
+          front_path?: string
+          full_name?: string
+          id?: string
+          phone?: string
+          reason?: string
+          reviewed_by?: string | null
+          selfie_path?: string
+          simulation?: boolean
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "verification_submissions_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "verification_submissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -554,7 +919,47 @@ export type Database = {
         Args: { requested_role: string }
         Returns: undefined
       }
+      admin_answer_support: {
+        Args: { answer: string; request_id: string }
+        Returns: undefined
+      }
+      admin_apply_measure: {
+        Args: {
+          measure_action: string
+          measure_reason: string
+          second_approval?: string
+          target: string
+          until_time?: string
+        }
+        Returns: string
+      }
+      admin_grant_access: {
+        Args: {
+          allowed_areas: string[]
+          make_principal?: boolean
+          target: string
+        }
+        Returns: undefined
+      }
+      admin_moderate_listing: {
+        Args: { listing: string; moderation_reason: string; new_status: string }
+        Returns: undefined
+      }
+      admin_review_verification: {
+        Args: { decision: string; review_reason: string; submission: string }
+        Returns: undefined
+      }
+      admin_save_setting: {
+        Args: {
+          change_reason: string
+          setting_key: string
+          setting_value: number
+        }
+        Returns: undefined
+      }
+      can_admin: { Args: { area: string }; Returns: boolean }
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
+      marketplace_access: { Args: { scope: string }; Returns: boolean }
       settle_vault_order: {
         Args: {
           _action: string

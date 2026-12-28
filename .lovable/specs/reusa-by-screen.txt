@@ -1,0 +1,1289 @@
+PROMPT MESTRE POR TELAS
+REUSA AO - Compra e venda de produtos em segunda mão em Angola
+Compra melhor. Vende melhor. Confia mais.
+
+COMO ESTÁ ORGANIZADO
+ 0. Instruções à IA
+ 1. Visão do projeto
+ 2. Regras que valem em TODAS as telas
+ 3. Perfis, permissões e menus
+ 4. Percursos (ordem das telas)
+ 5. As telas, uma a uma
+ 6. Documentos PDF e notificações
+ 7. Regras do servidor (o que não se vê na tela)
+ 8. Base de dados, integrações, protótipo e dados de demonstração
+ 9. Fases de desenvolvimento
+10. Testes e critérios de aceitação
+11. Pontos a confirmar
+
+======================================================================
+0. INSTRUÇÕES À IA
+======================================================================
+Desenvolve a REUSA AO: uma plataforma web completa, moderna, profissional,
+responsiva e funcional. Não quero apenas telas bonitas: quero navegação,
+autenticação, permissões, base de dados, funcionalidades reais e fluxos
+completos.
+
+- Lê todo o documento antes de programar e apresenta a arquitetura.
+- Desenvolve por fases (secção 9) e testa cada uma antes de avançar.
+- Não elimines nem simplifiques requisitos sem avisar.
+- Não cries botões decorativos: cada botão funciona de ponta a ponta. Um botão
+  que não possa funcionar fica oculto, ou desativado com explicação; nunca
+  clicável sem efeito.
+- Usa textos e dados verosímeis (nunca "lorem ipsum").
+- Não apresentes simulações como operações reais.
+- Se duas regras parecerem contraditórias, pergunta antes de decidir (ver 11).
+- Cada tela abaixo tem: QUEM vê, COMO SE CHEGA, O QUE APARECE (de cima para
+  baixo), AÇÕES (com destino) e ESTADOS/REGRAS.
+
+======================================================================
+1. VISÃO DO PROJETO
+======================================================================
+Nome: REUSA AO. Mercado: Angola. Tipo: marketplace de produtos em segunda mão.
+Moeda: Kwanza (Kz). Idiomas: Português de Angola (principal) e Inglês.
+
+Problemas: (1) anúncios dispersos por Facebook, WhatsApp e outras plataformas;
+(2) falta de confiança: burlas, pagamentos falsos, anúncios fraudulentos,
+produtos diferentes do anunciado e roubos no momento da entrega.
+
+Objetivos: centralizar anúncios e facilitar pesquisa e comparação; permitir
+conversa e negociação; verificar a identidade de compradores e vendedores;
+acompanhar produtos através do Passaporte; alertar para sinais de risco;
+proteger o pagamento no Cofre e a entrega no Ponto Seguro; proteger igualmente
+comprador e vendedor; gerir denúncias, avaliações e disputas.
+
+A plataforma REDUZ o risco de burla, mas não afirma que o elimina. Nunca
+escrever "100% segura" nem "sem risco": usar "protegida" e "reduz o risco".
+
+Três pilares: CENTRALIZAÇÃO, CONFIANÇA e PROTEÇÃO.
+
+======================================================================
+2. REGRAS QUE VALEM EM TODAS AS TELAS
+======================================================================
+
+2.1. Cores (variáveis centrais; nenhuma cor solta no código)
+TEMA CLARO
+- Azul principal #1F3A5F: botões principais, cabeçalho e títulos, sempre com
+  texto branco por cima.
+- Azul secundário #2F5D95: ligações e ícones ativos.
+- Laranja suave #F9B27C: destaques, etiquetas e selos, sempre com texto
+  #1F3A5F. Laranja #F28C4B só em ícones e pequenos detalhes, nunca com texto
+  branco.
+- Fundo #F7F8FA; cartões #FFFFFF; bordas #E5E8EE; azul-gelo #E6EEF7 para zonas
+  de destaque suave.
+- Texto #1F2937; texto secundário #5B6575.
+- Sucesso: #2A7551 sobre #E7F4EC. Atenção: #855A00 sobre #FFF4D6. Risco e
+  erro: #A83A3A sobre #FBEAEA.
+TEMA ESCURO
+- Fundo #14202F; cartões #1B283B; texto #E8ECF3; texto secundário #9AA7BA;
+  botões principais #2F5D95 com texto branco; destaques #F9B27C com texto
+  escuro.
+Contraste mínimo 4,5:1. Um estado nunca depende só da cor: leva ícone e texto.
+
+2.2. Aspeto
+Moderno, elegante, intuitivo. Organização inspirada em OLX, Jumia e Airbnb, sem
+copiar os designs. Tipografia legível, cartões, cantos arredondados, sombras
+suaves, ícones, fotos de qualidade, formulários organizados, animações curtas e
+discretas, mensagens claras.
+
+2.3. Elementos presentes em toda a plataforma
+- Cabeçalho: logótipo REUSA AO (volta ao Início), seletor PT | EN, botão
+  Sol/Lua e perfil (ou "Entrar" / "Criar Conta" para o visitante).
+- Menu do perfil ativo (secção 3.3). No telemóvel: barra inferior + menu
+  lateral. No computador: menu lateral ou barra superior fixa.
+- Seletor PT/EN em TODAS as telas, sistema central de traduções e preferência
+  guardada. Traduzir toda a interface (alertas, notificações, estados,
+  validações, chat e Admin). Mensagens escritas pelos utilizadores não se
+  traduzem.
+- Tema claro/escuro guardado.
+- Termos e Condições, Privacidade e Ajuda acessíveis no rodapé/menu.
+
+2.4. Estados obrigatórios em cada tela e separador
+- Carregamento: esqueletos (skeletons).
+- Vazio: mensagem com instrução e botão de ação.
+- Erro: mensagem clara, sem dados privados, e "Tentar de novo".
+- Sem ligação: aviso claro. Sem internet não se confirmam depósitos nem
+  entregas.
+- Sem permissão: tela 64.
+
+2.5. Interatividade
+- Estados de cursor por cima, foco (visível pelo teclado), premido, desativado
+  e carregamento.
+- Filtros e pesquisa atualizam sem recarregar; favoritos mudam logo; copiar um
+  código mostra "Copiado".
+- Tempo real, sem recarregar: chat, notificações, estados das transações,
+  contadores (reserva de 30 min, prazos) e painel "Em curso agora".
+- Galerias com deslizar e ampliar; vídeos com controlos.
+- Ações sensíveis (pagar, libertar dinheiro, banir, eliminar) pedem
+  confirmação e mostram o resultado. Nunca marcar como concluído antes de o
+  servidor confirmar.
+- Barras de progresso nos fluxos por etapas.
+- Animações respeitam "reduzir movimento".
+- Navegação completa por teclado, texto alternativo nas imagens e etiquetas em
+  botões e campos.
+
+2.6. Responsividade
+- Desenhar primeiro para telemóvel. Funcionar de 320 px a ecrãs grandes, em
+  vertical e horizontal. Quebras: telemóvel até 600 px, tablet 600-1024 px,
+  computador acima de 1024 px. Computador, portátil, tablet, Android e iPhone.
+- Tabelas viram cartões no telemóvel (ou deslizam dentro da própria tabela).
+  Nunca há deslocamento horizontal na página.
+- Formulários numa coluna no telemóvel, com teclado numérico para telefone e
+  códigos, sem tapar o campo em edição.
+- Diálogos ocupam o ecrã todo no telemóvel.
+- Alvos de toque com 44 px no mínimo e espaço entre botões.
+- Respeitar as áreas seguras do iPhone.
+- Imagens comprimidas, adaptáveis e com lazy loading (dados móveis lentos).
+- Câmara, microfone e leitura de QR funcionam no navegador do telemóvel, com
+  pedido de permissão explicado.
+- Texto legível sem ampliar, sem bloquear a ampliação do utilizador.
+
+2.7. Formulários e validações (no frontend E no backend)
+Asterisco nos campos obrigatórios; mensagens claras junto ao campo. Por etapas:
+barra de progresso, "Anterior", "Seguinte", validação por etapa e dados
+preservados.
+- Registo: nome; email válido; telefone angolano de 9 dígitos; palavra-passe
+  com 8 ou mais caracteres; província; termos. Vendedor também: NIF/BI e tipo.
+- Anúncio: categoria; título com 10+ caracteres; preço acima de zero; descrição
+  com 20+; pelo menos 1 foto; localização; estado.
+- Verificação: telefone confirmado, BI frente, BI trás e foto com o BI.
+- Passaporte: foto com código e vídeo de 10 segundos.
+- Pagamento: comprovativo quando exigido, valor correspondente, dados e
+  verificação financeira.
+- Denúncia e avaliação: motivo ou estrelas e descrição.
+
+2.8. Componentes reutilizáveis
+a) CARTÃO DE PRODUTO: foto, nome, preço em Kz, localização, estado, selo,
+   indicação de Passaporte, favorito e botão "Ver detalhes".
+b) SELOS (automáticos, com identidade visual própria; aparecem no perfil e nos
+   anúncios; ao tocar explicam os requisitos):
+   - Bronze: 7 dias ativo e primeira venda bem avaliada.
+   - Prata: 30 dias, 10 vendas e avaliação superior a 4,5.
+   - Ouro: 50 vendas, zero reclamações e resposta rápida no chat.
+   - Diamante: 100 vendas, avaliação 4,9 e 90 dias sem problemas.
+   Selo NÃO é o mesmo que identidade verificada.
+c) ALERTA DE RISCO (informa, não acusa): Amarelo (atenção) ou Vermelho (risco
+   elevado, vários sinais), sempre com ícone, texto e motivo, sem conclusões
+   definitivas. Sinais: preço muito abaixo da referência (ex.: referência
+   350.000 Kz, anunciado 120.000 Kz); foto usada noutro anúncio; informações
+   contraditórias (título iPhone 13, descrição Galaxy S21); histórico do
+   vendedor e do produto (anúncios, denúncias, vendas, Passaporte, reputação).
+d) FICHEIRO ENVIADO: miniatura, barra de progresso, estado da análise
+   (Compatível, Atenção, Suspeito, Inconclusivo), remover e "Tentar de novo".
+   Mensagem neutra em caso de problema: "Não conseguimos validar este
+   ficheiro. Envia outro ou aguarda a revisão." Limite de tentativas definido
+   pelo Admin (ex.: 3).
+e) CONFIRMAÇÃO SENSÍVEL: diálogo com resumo, "Confirmar" e "Cancelar".
+f) ETIQUETAS DO ANÚNCIO: Disponível, Em pagamento, Reservado, Vendido,
+   Pausado, Arquivado; "Revenda" nas revendas.
+g) ETIQUETA "SIMULADO" em tudo o que for simulado no protótipo.
+h) CARTÃO "PONTO SEGURO + MAPA" (só depois do pagamento CONFIRMADO):
+   - Título "Ponto Seguro"; nome do Ponto (ex.: Ponto Seguro Viana Centro);
+     endereço; ponto de referência; horário (ex.: Seg-Sáb, 09h-17h).
+   - DESCRIÇÃO PARA QUEM NUNCA FOI: "Como chegar" em texto simples (ex.: "Junto à
+     bomba de combustível, em frente à paragem de táxi"), pontos de referência
+     próximos, foto da fachada ou da entrada, como reconhecer o Ponto (cor, placa,
+     sinalização REUSA AO), onde falar à chegada e o que levar (BI e comprovativo
+     de compra). Os campos são preenchidos pelo Admin ao criar o Ponto (tela 53).
+   - Mapa interativo com marcador no local exato, botões + e -, atribuição do
+     mapa visível, e botão/ligação "Abrir mapa" (abre a app de mapas do telemóvel
+     com a rota). Mapa com carregamento e erro ("Não foi possível carregar o
+     mapa" + "Tentar de novo" + endereço escrito sempre visível).
+   - Aparece SÓ em: 36B, 37, 38 e detalhes da compra (comprador); 25 e 38
+     (vendedor, depois do pagamento confirmado); 46 e 47 (Agente do Ponto).
+   - NUNCA aparece em: anúncio (16), resumo e pagamento (35), envio do
+     comprovativo (36) enquanto está Recebido, Em análise, Suspeito ou
+     Rejeitado, nem no chat.
+
+Categorias: Telemóveis, Computadores, PlayStation, Motas, Televisores, Roupa,
+Casa, Eletrodomésticos, Acessórios, Outros.
+Estado do produto: Novo, Pouco Usado, Usado, Muito Usado.
+
+======================================================================
+3. PERFIS, PERMISSÕES E MENUS
+======================================================================
+3.1. Perfis: Visitante, Comprador, Vendedor, Agente e Administrador.
+- VISITANTE pode: ver o Início, pesquisar, filtrar, ver fotos e vídeos,
+  detalhes, perfis públicos, Passaportes (resumo limitado), avaliações e
+  alertas. Não pode: comprar, negociar, conversar, publicar, favoritar,
+  denunciar, avaliar, usar carteira ou participar em transações.
+- COMPRADOR: pesquisar, favoritos, conversar, negociar, comprar, pagar,
+  carregar comprovativos, acompanhar, levantar, aceitar ou registar problema,
+  usar o Cofre, ver histórico, denunciar, avaliar e receber notificações.
+- VENDEDOR: publicar, editar, pausar, reativar e eliminar anúncios; conversar
+  e negociar; verificar identidade; criar Passaportes; revender; depositar no
+  Ponto Seguro; acompanhar vendas, Cofre e carteira; ver estatísticas,
+  avaliações e reputação.
+- AGENTE: trabalha num ÚNICO Ponto Seguro. Recebe, inspeciona, entrega e faz
+  devoluções. NÃO vê o código secreto, não altera preços, não mexe no dinheiro
+  e não resolve disputas. Só vê as compras do seu Ponto.
+- ADMINISTRADOR: controlo total da gestão. O Administrador Principal cria
+  outros administradores com permissões específicas; disputas exigem dois.
+
+3.2. Regras de acesso
+- Registo e login são diferentes: primeiro cria-se a conta, depois inicia-se a
+  sessão.
+- Sem conta e sessão ninguém compra, vende, negoceia ou envia mensagens.
+- Sem identidade APROVADA ninguém compra, reserva, vende, cria anúncios (nem
+  rascunhos) ou revende.
+- Comprador e Vendedor registam-se livremente. Agente NÃO tem registo público.
+  Administradores só são criados ou autorizados pelo Administrador Principal.
+- Ninguém compra o próprio anúncio.
+- Todos os perfis com conta editam o perfil, recuperam a palavra-passe (quando
+  integrado) e terminam sessão.
+- Um comprador pode ativar o perfil de vendedor na MESMA conta, sem repetir a
+  verificação, e alternar entre os dois.
+- Todas as permissões são verificadas no servidor.
+
+3.3. Menus (cada perfil só vê o que lhe é permitido)
+- Visitante: Início (14), Explorar (15), Categorias (15), Entrar (3 ou 5),
+  Criar Conta (1).
+- Comprador: Início, Explorar, Favoritos (18), Mensagens (63), Notificações
+  (20), Compras (40), Meus Produtos (26), Cofre (37), Carteira (39),
+  Verificação (13 ou 8), Ajuda (60), Perfil (7).
+- Vendedor: Início, Meus Anúncios (24), Publicar (23), Revender com Passaporte
+  (27), Meus Produtos (26), Mensagens (63), Notificações (20), Vendas (25),
+  Carteira (39), Cofre (37), Verificação, Ajuda, Perfil.
+- Agente: Painel (45), Receber do vendedor (46), Entregar ao comprador (47),
+  Histórico (48), Ajuda.
+- Admin: Dashboard (50), Utilizadores (51), Agentes e Pontos (53), Anúncios
+  (54), Denúncias (55), Verificações (52), Transações (57), Gestão Financeira
+  (57), Disputas (56), Configurações (58), Auditoria (59).
+
+======================================================================
+4. PERCURSOS (ORDEM DAS TELAS)
+======================================================================
+VISITANTE QUE QUER COMPRAR
+14/15 > 16 > 17 / 21 > "Comprar Agora" > bloqueio (M1) > 2 > 3 > volta ao 16 >
+8 a 13 > volta ao 16 > 35.
+
+COMPRADOR
+2 > 3 > 8-13 > 14/15 > 16 > 21 > 19 (negociar) > 35 > 36 > 36B (pagamento
+confirmado) > 38 > notificação "produto no Ponto" > 37 > vai ao Ponto com BI e
+comprovativo de compra > testa (47) > aceita e dá o código, ou o Agente
+regista o problema (42) > 44.
+
+VENDEDOR
+4 > 5 > 8-13 > 23 (+22) > 19 > notificação "pagamento no Cofre" > 25 > 38
+(guia de depósito) > Ponto (46) > confirma na sua conta (25B) > comprovativo de
+depósito > vai embora, sem encontrar o comprador > recebe valor menos comissão
+(39) > 44.
+
+AGENTE
+45 > 46 ou 47 > devoluções (48) quando o sistema ou o Admin o determinar.
+
+ADMINISTRADOR
+49 > 53 (criar Pontos e Agentes) > 50-59.
+
+======================================================================
+5. AS TELAS, UMA A UMA
+======================================================================
+Todas seguem a secção 2 (cabeçalho, PT|EN, tema, esqueletos, vazio, erro,
+responsividade). Abaixo está só o que é próprio de cada tela.
+"M" = janela (modal). "25B", "36B" = sub-telas necessárias ao percurso.
+
+----------------------------------------------------------------------
+A. ACESSO E CONTA
+----------------------------------------------------------------------
+TELA 1 - ESCOLHA DO TIPO DE ACESSO
+Quem: quem entra pela primeira vez.
+Mostra:
+- Logótipo REUSA AO e slogan.
+- Título: "Como queres entrar na REUSA AO?"
+- Botão 1: "Entrar como Comprador"
+- Botão 2: "Entrar como Vendedor"
+- Botão 3: "Continuar como Visitante"
+- Em baixo, pequenas e discretas: "Área do Agente" e "ADMIN".
+Ações: Comprador > 3 (com "Criar conta" > 2); Vendedor > 5 ("Criar conta" > 4);
+Visitante > 14; Área do Agente > 45; ADMIN > 49.
+
+M1 - BLOQUEIO DO VISITANTE (abre por cima de qualquer tela)
+Abre quando o visitante tenta comprar, negociar, conversar, publicar,
+favoritar, denunciar, avaliar ou usar a carteira.
+Mostra: "Para comprar na REUSA AO, precisas de criar uma conta e iniciar
+sessão." (a frase adapta-se à ação) + "Criar Conta" e "Já tenho conta - Entrar".
+Regra: depois do login, voltar ao MESMO produto.
+
+TELA 2 - REGISTO DE COMPRADOR
+Chega: 1, M1, menu "Criar Conta".
+Campos: Nome*; Email*; Telefone* (9 dígitos); Palavra-passe* (8+, botão
+mostrar/ocultar); Província*; Município; caixa* "Aceito os Termos e Condições e
+a Política de Privacidade" (ligações > 62). Os Termos incluem as regras de
+negócios fora da plataforma e a apresentação dos proprietários no Passaporte
+(primeiro nome + inicial).
+Ações: "Criar conta" > 3, com mensagem de sucesso; "Já tenho conta" > 3.
+Erros: email ou telefone já usado; telefone ou BI de utilizador banido é
+recusado.
+
+TELA 3 - LOGIN DE COMPRADOR
+Campos: Email ou telefone*; Palavra-passe*.
+Ações: "Entrar" > tela de origem, ou 14; "Esqueci a palavra-passe" > 6;
+"Criar conta" > 2.
+Extra: se a verificação em dois passos estiver ativa, pedir código SMS. Erros
+sem revelar dados. Conta suspensa ou banida: mostrar motivo, prazo e "Contestar"
+> 61.
+
+TELA 4 - REGISTO DE VENDEDOR
+Campos: Nome*; Email*; Telefone*; NIF/BI*; Palavra-passe*; Província*; Tipo*
+(Particular ou Loja); Termos*.
+Ações: "Criar conta" > 5.
+
+TELA 5 - LOGIN DE VENDEDOR
+Igual à 3; "Entrar" > 24; "Criar conta" > 4.
+
+TELA 6 - RECUPERAR PALAVRA-PASSE
+Passo 1: email ou telefone* > "Enviar código".
+Passo 2: código + nova palavra-passe* + repetir* > "Guardar" > login.
+Regra: não confirmar se a conta existe. Só quando a integração existir; até lá,
+marcar como "Simulado".
+
+TELA 7 - PERFIL E DEFINIÇÕES
+Quem: todos os perfis com conta. Blocos:
+a) FOTO: "Tirar foto", "Escolher da galeria", recortar, rodar, remover (volta ao
+   avatar com iniciais). Analisada por IA (imprópria ou com contactos é
+   recusada).
+b) NOME: nome de apresentação (ex.: "Mário S."), 1 mudança por 30 dias
+   (exemplo), sem contactos, insultos, nomes de outras pessoas ou marcas. Nome
+   do BI com selo "Verificado": só muda com nova verificação.
+c) DADOS: biografia (200 caracteres, sem contactos), província, município,
+   bairro, idioma, tema.
+d) TELEFONE E EMAIL: alterar exige código e envia aviso ao contacto anterior.
+e) SEGURANÇA: alterar palavra-passe (pede a atual); verificação em dois passos
+   por SMS (opcional); sessões ativas com dispositivo e data; "Terminar todas";
+   histórico de alterações (quem, o quê, quando).
+f) RECEBIMENTO (vendedor): conta ou meio de recebimento; alterar exige código
+   SMS, gera notificação e período de espera antes do primeiro pagamento.
+g) NOTIFICAÇÕES: por tipo (mensagens, compras, entregas, ofertas) e canal
+   (aplicação, SMS, email). Segurança e dinheiro não se desligam.
+h) PRIVACIDADE: mostrar/ocultar município e produtos vendidos; lista de
+   bloqueados com "Desbloquear".
+i) "Pré-visualizar o meu perfil público" > 17.
+j) "Mudar para perfil de Vendedor/Comprador" (ou "Ativar perfil de vendedor").
+k) DADOS PESSOAIS: "Descarregar os meus dados"; "Eliminar a minha conta"
+   (código SMS; recusado se houver transação ativa; o Passaporte fica com
+   "Utilizador removido").
+l) "Terminar sessão" > 1.
+Cada alteração mostra confirmação; as sensíveis notificam e ficam na auditoria.
+
+----------------------------------------------------------------------
+B. VERIFICAÇÃO DE IDENTIDADE
+----------------------------------------------------------------------
+Obrigatória para comprar e vender. Telas 8 a 13 com barra de progresso,
+"Anterior" e "Seguinte" em todos os passos; progresso guardado se sair. Quem foi
+desviado para aqui (comprar, vender, anunciar, revender, ver Passaporte) volta
+ao que fazia depois de aprovado.
+
+TELA 8 - INÍCIO E CONSENTIMENTO
+Mostra: porquê verificar; o que é preciso (telefone, BI frente, BI trás, foto
+com o BI); documentos alternativos permitidos pelo Admin (passaporte, cartão de
+residente), com as mesmas etapas; idade mínima 18 anos; caixa* de consentimento
+para tratar os dados e comparar o rosto, explicando para quê.
+Ações: "Começar" (só com consentimento) > 9.
+
+TELA 9 - TELEFONE
+Mostra: número do registo oculto em parte (923 *** 456), sem o pedir de novo;
+"Enviar código"; seis caixas; "Confirmar"; "Reenviar código" (ativo após 60 s,
+com contador); "Alterar número".
+Regras: código de 6 dígitos, válido 5 minutos, 3 tentativas. O código nunca
+aparece na página; no protótipo, mostrar numa mensagem "SMS simulado".
+Ações: certo > 10. Errado: tentativas restantes. Expirado: reenviar.
+
+TELA 10 - BI, FRENTE
+Mostra: guia de enquadramento, dicas (nítido, sem reflexo, não é foto de ecrã
+nem fotocópia), "Tirar foto"/"Carregar", componente de ficheiro (2.8 d).
+Ações: "Anterior" > 9; "Seguinte" (só com ficheiro aceite) > 11.
+
+TELA 11 - BI, TRÁS + DADOS LIDOS
+Parte 1: envio da foto de trás.
+Parte 2: campos lidos, para confirmar ou corrigir: Nome completo, Número do BI,
+Data de nascimento, Validade, NIF (se constar).
+Regras: nome coerente com o registo; menos de 18 anos não é aprovado; BI fora de
+validade ou já usado noutra conta é recusado.
+Ações: "Anterior" > 10; "Seguinte" > 12.
+
+TELA 12 - FOTO COM O BI
+Mostra: câmara ao vivo (sem galeria), moldura para rosto e BI, instrução "Segura
+o BI ao lado do rosto, legível", "Tirar", "Repetir". Pedido de permissão da
+câmara explicado; se recusada, mostrar como ativar.
+Ações: "Anterior" > 11; "Seguinte" > 12b.
+
+TELA 12b - REVER E FINALIZAR
+Mostra: telefone confirmado, BI frente, BI trás, dados lidos e foto com o BI,
+cada um com "Editar".
+Botões: "Anterior"; "Finalizar e enviar para análise" (substitui "Seguinte";
+só ativo com tudo completo) > 13.
+
+TELA 13 - ESTADO DA VERIFICAÇÃO
+Estados: Não iniciado, Pendente, Em análise, Em revisão manual, Aprovado,
+Rejeitado (com motivo e "Tentar de novo").
+Ações: Aprovado > "Continuar" (volta à origem); Rejeitado > 10 ou o passo com
+problema; ajuda > 61.
+Regra: documentos e selfies são confidenciais; só pessoal autorizado os vê.
+
+----------------------------------------------------------------------
+C. MARKETPLACE
+----------------------------------------------------------------------
+TELA 14 - PÁGINA INICIAL
+Quem: todos.
+Mostra, por ordem: logótipo; barra de pesquisa; PT|EN, tema e perfil;
+categorias com ícones; secções "Destaques", "Perto de ti", "Com Passaporte",
+"Vendedores verificados" e "Recentes" (cartões 2.8 a).
+Ações: pesquisar ou categoria > 15; cartão > 16; coração muda logo (visitante >
+M1).
+
+TELA 15 - PESQUISA E FILTROS
+Mostra: pesquisa por nome; filtros: categoria, preço mínimo e máximo, província,
+município, estado, "Vendedores verificados", "Com Passaporte"; ordenar: recentes,
+menor preço, maior preço; "Limpar filtros"; grelha de resultados com contagem.
+Comportamento: atualiza sem recarregar. No telemóvel os filtros abrem em ecrã
+inteiro. Sem resultados: mensagem e "Limpar filtros".
+
+TELA 16 - DETALHES DO PRODUTO
+Mostra, por ordem:
+1. Galeria (deslizar e ampliar) e vídeo com controlos.
+2. Etiqueta de estado; "Revenda" quando aplicável (vendedor = proprietário
+   atual).
+3. Título, preço em Kz, categoria, estado, localização, data.
+4. Descrição.
+5. Cartão do vendedor: foto, nome, selo, estrelas, verificado > 17.
+6. Passaporte: código, resumo e "Ver Passaporte" > 21.
+7. Alertas de risco (amarelo/vermelho, com motivo).
+8. Texto: "A entrega é feita num Ponto Seguro REUSA AO. O local é mostrado
+   depois do pagamento." NUNCA nome, morada, horário ou mapa do Ponto.
+9. Junto a "Comprar Agora": "Compra protegida REUSA AO: paga e recebe só pela
+   plataforma."
+Botões: "Comprar Agora" > 35; "Falar com Vendedor" > 19; "Negociar Preço" > 19;
+"Denunciar" > 43; "Favoritos".
+Estados do anúncio:
+- Disponível: tudo ativo.
+- Em pagamento (por outro): "Em pagamento por outro comprador. Volta a estar
+  disponível às [hora] se o pagamento não for feito." Compra desativada, chat
+  ativo.
+- Reservado: "Comprar Agora" e "Negociar Preço" a cinzento; "Falar com
+  Vendedor" ativo; "Este produto já foi comprado. Podes continuar a conversar
+  com o vendedor, mas já não é possível comprá-lo."
+- Vendido: etiqueta "Vendido" durante 3 dias após "Transferência concluída";
+  depois sai da pesquisa (Arquivado).
+- Produto reportado como roubado: não pode ser vendido.
+- Próprio anúncio: sem compra; mostrar "Editar".
+- Produto volumoso sem Ponto apto na zona: avisar e não deixar avançar.
+Sessão: visitante > M1; sem verificação > 8.
+
+TELA 17 - PERFIL PÚBLICO DO VENDEDOR
+Mostra: foto, nome de apresentação, tipo, selos "Telefone verificado" e
+"Identidade verificada", selo de reputação (com requisitos), estrelas, número de
+vendas, avaliações, data de adesão, município (se não ocultado), anúncios ativos
+e produtos vendidos (se não ocultados).
+NUNCA: telefone, email, BI, morada exata.
+
+TELA 18 - FAVORITOS
+Grelha de cartões com "Remover". Mantém a etiqueta de estado atual.
+Vazio: "Ainda não tens favoritos" + "Explorar" > 15.
+
+TELA 19 - CHAT E NEGOCIAÇÃO
+Topo: interlocutor (> 17) e miniatura do produto com preço (> 16).
+Banner fixo, sempre: "Negocia e paga só pela REUSA AO. Fora da plataforma não há
+proteção e a REUSA AO não se responsabiliza por burlas." + "Saber mais".
+Primeiro item: cartão de sistema com o mesmo aviso.
+Aviso: "Para a tua segurança, as conversas são analisadas automaticamente."
+Antes da primeira mensagem da conta: M com o aviso completo e "Li e compreendi"
+(uma vez por conta).
+Texto completo (Saber mais):
+ - Dentro da plataforma (Cofre e Ponto Seguro) aplicam-se as regras de proteção,
+   disputa e responsabilidade dos Termos e da responsabilidade pela guarda.
+ - Fora da plataforma (pagamento direto, combinar por WhatsApp ou outra rede,
+   entrega sem Ponto Seguro) a REUSA AO não tem proteção a oferecer, não se
+   responsabiliza por burlas ou perdas e não consegue recuperar valores.
+Mensagens: estados enviada/entregue/lida, data e hora, "a escrever".
+Barra de escrita: clipe (Fotografia câmara/galeria, Documento, Proposta de
+preço), campo de texto, microfone, "Enviar".
+Proposta: cartão com valor e "Aceitar", "Rejeitar", "Contraproposta".
+Voz: tocar ou manter premido; contador; "Cancelar"; pré-ouvir; "Enviar"; máximo
+configurável (ex.: 2 min); reprodução com play/pausa, barra, duração, 1x, 1,5x,
+2x e "ouvida"; permissão do microfone explicada.
+Ficheiros: JPG, PNG, PDF, DOC, DOCX, XLS, XLSX; ex.: 10 MB e 5 por mensagem;
+executáveis, comprimidos e desconhecidos recusados; pré-visualizar, remover,
+progresso, "Tentar de novo"; quem recebe vê miniatura, nome, tamanho e
+"Abrir/Transferir".
+Proteção:
+ - Número, email, link ou IBAN: mascarado; o autor vê "Por segurança, não podes
+   partilhar contactos neste chat."
+ - Frase de intenção (WhatsApp, "zap", "paga por fora"...): entregue, e os dois
+   veem "Esta conversa parece querer levar o negócio para fora da REUSA AO. Fora
+   da plataforma não há proteção."
+Menu: Bloquear/Desbloquear (não durante compra em curso), Silenciar, Denunciar
+mensagem ou conversa (> 43), Apagar conversa (só oculta para quem apaga).
+Comprovativo enviado no chat não vale como pagamento.
+Produto Reservado: chat ativo, propostas desativadas.
+
+TELA 20 - NOTIFICAÇÕES
+Lista com ícone, texto, data, lida/não lida; "Marcar como lida" e "Marcar
+todas". Tocar leva à tela certa (tabela na secção 6). Nunca mostra o código
+secreto.
+
+----------------------------------------------------------------------
+D. PASSAPORTE
+----------------------------------------------------------------------
+TELA 21 - VER PASSAPORTE
+Cabeçalho: foto; código (ex.: AO-IPHONE-8842) com "Copiar código" ("Copiado");
+produto, marca, modelo; categoria; série/IMEI oculto (******4821); data de
+criação; n.º de proprietários; n.º de vendas; estado de verificação; etiqueta
+"Sem denúncias confirmadas", "Com denúncias pendentes", "Com denúncias
+confirmadas" ou "Reportado como roubado".
+Acesso:
+- Visitante: cabeçalho, n.º de proprietários e de denúncias + bloco bloqueado
+  "Cria uma conta e verifica a tua identidade para ver o histórico completo",
+  "Criar conta" > 2, "Entrar" > 3.
+- Registado não verificado: mesmo bloco, "Verificar a minha conta" > 8 (e
+  regressa aqui).
+- Verificado: os quatro separadores.
+- Admin: também identidade completa e transações ligadas.
+Separadores (cada um com carregamento, vazio e erro):
+a) PROPRIETÁRIOS: linha cronológica, mais recente em cima, "Proprietário atual";
+   botão para inverter. Cada um: ordem (1.º, 2.º), primeiro nome e inicial
+   ("Mário S."), selo, período (de... até...; "até hoje"), data da compra e preço
+   pago, origem (compra na REUSA AO com Ponto Seguro, ou "Registo inicial" sem
+   preço), estado do produto na altura, transação "Concluída", queixa ("Sem
+   queixa" ou tipo e estado: Pendente, Em análise, Confirmada, Rejeitada). Tocar
+   na queixa > 65. O texto da queixa nunca aparece.
+b) DENÚNCIAS: data, tipo, resumo, estado, resolução, período de posse ("Durante
+   a posse do 2.º proprietário"); filtro Todas/Pendentes/Confirmadas/Rejeitadas;
+   pendentes marcadas "Não confirmada"; sem identidade de quem denunciou;
+   "Denunciar este produto" > 43. Vazio: "Sem denúncias registadas."
+c) ANÚNCIOS ANTERIORES: data, preço pedido, município, desfecho (vendido ou
+   retirado); "Ver anúncio" só se existir.
+d) RESUMO DE SEGURANÇA: roubado (Sim/Não), série/IMEI oculto, estado da
+   verificação, data e resultado da última análise por IA, n.º de revendas,
+   alertas de risco.
+Botões: Copiar código; Ver anúncio; Denunciar; "Revender com Passaporte" (só ao
+proprietário atual > 28); Voltar ao anúncio.
+
+TELA 65 - RESUMO DE UMA DENÚNCIA
+Mostra: tipo, data, estado e resolução. Nunca o texto nem quem denunciou.
+Ação: "Voltar ao Passaporte" > 21.
+
+TELA 22 - CRIAR PASSAPORTE
+Para: telemóveis, computadores, PlayStation, televisores, motas e outros
+equipamentos duráveis.
+Passos:
+1. Código único gerado (grande, para escrever num papel).
+2. Número de série ou IMEI*.
+3. Foto do produto com o código ao lado*.
+4. Vídeo de 10 segundos* com o produto ligado e a funcionar.
+5. Rever e "Submeter para validação".
+Regras: sem foto com código e vídeo não há Passaporte. Série/IMEI é único: o
+mesmo produto usa sempre o mesmo Passaporte. Série já registada noutro
+proprietário bloqueia e segue para o Admin. Verificar a pessoa e verificar o
+produto são processos independentes.
+
+----------------------------------------------------------------------
+E. ÁREA DO VENDEDOR
+----------------------------------------------------------------------
+TELA 23 - PUBLICAR ANÚNCIO (por etapas)
+Entrada: só com identidade aprovada (senão > 8).
+1. Categoria*.
+2. Título* (10+), preço* (>0 e acima do mínimo, ex.: 20.000 Kz), descrição*
+   (20+).
+3. Fotos* (mínimo 1) e vídeo, com análise por IA.
+4. Província*, município*, bairro.
+5. Estado* (Novo, Pouco Usado, Usado, Muito Usado) e série/IMEI quando
+   aplicável; ligação a "Criar Passaporte" > 22.
+6. Revisão (pré-visualização) e "Publicar" > 24, estado pendente de aprovação.
+Regras: se a série existir com outro proprietário, bloquear e enviar ao Admin.
+Não permitir dois anúncios ativos do mesmo produto.
+
+TELA 24 - PAINEL DO VENDEDOR / MEUS ANÚNCIOS
+Indicadores: visualizações, mensagens, vendas, ganhos, valor no Cofre.
+Separadores: À venda, Vendidos, Pausados, Pendentes.
+Cada anúncio: Editar > 23; Pausar; Reativar; Eliminar (confirmação; o histórico
+do Passaporte fica); Estatísticas.
+Devolvido por falta de levantamento: escolher "Reativar" ou "Pausar".
+Vazio: "Publicar o primeiro anúncio" > 23.
+
+TELA 25 - VENDAS
+Lista: produto, comprador (nome de apresentação), valor, comissão, líquido,
+estado, prazo com contador.
+Detalhe da venda (depois do pagamento confirmado): aviso "Pagamento confirmado!
+O valor está protegido no Cofre REUSA AO. Leva o produto ao Ponto Seguro até
+[data e hora]."; nome, endereço, ponto de referência, horário e mapa do Ponto;
+"Ver guia de depósito" > 38. Nunca mostra o código secreto.
+
+TELA 25B - CONFIRMAR DEPÓSITO (vendedor)
+Abre quando o Agente termina a inspeção. Mostra: série lida, testes, estado,
+defeitos, acessórios, fotos e vídeo. Botões: "Confirmo o registo" e "Não
+concordo" (sugestão: volta ao Agente com nota). Depois do registo: comprovativo
+de depósito em PDF e "O valor será libertado depois de o comprador levantar o
+produto."
+
+TELA 25C - CONFIRMAR DEVOLUÇÃO (vendedor)
+"Recebi o produto" + resumo e fotos da saída.
+
+----------------------------------------------------------------------
+F. MEUS PRODUTOS E REVENDER COM PASSAPORTE
+----------------------------------------------------------------------
+Objetivo: revender sem criar um anúncio do zero, só com código e material novo.
+
+TELA 26 - MEUS PRODUTOS
+Cartões dos produtos comprados na plataforma: foto, nome, código do Passaporte,
+preço pago, data, botão "Revender com Passaporte" > 28.
+Vazio: "Ainda não compraste produtos" + "Explorar".
+
+TELA 27 - REVENDER 1/8: CÓDIGO OU PRODUTO
+Dois caminhos: escolher da lista, ou escrever o código (AO-IPHONE-8842) e
+"Procurar".
+Erros: código inexistente; "Este produto não está registado em teu nome.";
+reportado como roubado (bloqueia e avisa o Admin); compra em curso; já existe
+anúncio ativo. O código sozinho não chega: tem de ter sessão como proprietário
+atual.
+
+TELA 28 - REVENDER 2/8: CONFIRMAR PRODUTO
+Passaporte com proprietários antigos e o utilizador como atual. "É este o teu
+produto?" Botões "Confirmar" > 29 e "Não é este" > 27.
+
+TELA 29 - REVENDER 3/8: PREÇO E DESCRIÇÃO
+Só leitura (automático): categoria, produto, marca, modelo, série/IMEI, código.
+Editáveis e já preenchidos: descrição anterior e localização (do perfil).
+A preencher: novo preço* (mostrar só ao próprio o preço que pagou), estado
+atual*, tempo de uso, defeitos, acessórios.
+
+TELA 30 - REVENDER 4/8: FOTOGRAFIAS NOVAS
+Mostra código temporário da revenda (ex.: R2-4831): "Escreve num papel e põe ao
+lado do produto." Pelo menos 1 foto, só pela câmara da plataforma (sem galeria).
+Estado da análise em cada ficheiro. Fotos de anúncios anteriores são recusadas.
+
+TELA 31 - REVENDER 5/8: VÍDEO NOVO
+Câmara, 10 segundos com contador, produto ligado e código visível ou dito;
+"Gravar de novo". Sem galeria.
+
+TELA 32 - REVENDER 6/8: VERIFICAÇÃO AUTOMÁTICA
+Resultado por ficheiro com motivos:
+- Todos Compatíveis: "Continuar" > 33.
+- Atenção ou Inconclusivo: "Rever" (o que corrigir), "Reenviar" ou "Pedir
+  revisão manual".
+- Suspeito: não avança; vai para o Admin.
+
+TELA 33 - REVENDER 7/8: REVISÃO E PUBLICAÇÃO
+Pré-visualização com Passaporte e proprietários; caixa de termos; "Publicar
+revenda" > 34.
+
+TELA 34 - REVENDER 8/8: ESTADO
+"A aguardar aprovação" ou "Publicada", com "Ver anúncio" > 16.
+Regra: o Passaporte não é recriado. Quando a venda termina, o comprador é o
+proprietário seguinte; a lista só aumenta.
+
+----------------------------------------------------------------------
+G. COMPRA PROTEGIDA
+----------------------------------------------------------------------
+TELA 35 - RESUMO E PAGAMENTO
+Entrada: comprador verificado. Ao entrar, o produto passa a "Em pagamento" por
+30 minutos (contador no topo).
+Mostra: produto, vendedor, preço acordado, taxa de proteção (ex.: 1.000 Kz),
+TOTAL, entrega "Ponto Seguro REUSA AO" (sem local), prazos (48 h depositar, 48 h
+levantar), taxa por não levantar (ex.: 3%, mín. 1.000, máx. 10.000 Kz).
+Caixa obrigatória* "Li e aceito a taxa por não levantar".
+Método*: Multicaixa Express, transferência bancária, TPA. Só contas em nome do
+comprador, quando for possível confirmar.
+ATENÇÃO: nesta tela, e na 36, NÃO pôr o cartão do Ponto nem o mapa. Mostrar só
+"A entrega é feita num Ponto Seguro REUSA AO. O local e o mapa são mostrados
+depois de o pagamento ser confirmado." (Erro a evitar: mostrar o Ponto e o mapa
+no resumo ou enquanto o comprovativo está "Em análise".)
+Botões: "Pagar" (com confirmação) > 36; "Cancelar compra" (liberta a reserva).
+Regras: uma reserva ativa por comprador; 3 reservas expiradas em 24 h bloqueiam
+24 h e avisam o Admin. Tempo esgotado: volta a "Disponível" e mostra aviso.
+
+TELA 36 - COMPROVATIVO DE PAGAMENTO
+Mostra: dados para pagar (valor, referência), carregamento do comprovativo,
+progresso e estado: Recebido, Em análise, Suspeito, Confirmado, Rejeitado (com
+motivo e como corrigir).
+Regras: a imagem não prova o pagamento; só a entrada efetiva do dinheiro. Em
+análise, a reserva mantém-se até decisão (limite do Admin).
+Enquanto o estado for Recebido, Em análise, Suspeito ou Rejeitado, o Ponto e o
+mapa continuam ESCONDIDOS. Mensagem: "Comprovativo em análise. A reserva mantém-se
+até haver decisão. O local do Ponto Seguro é mostrado quando o pagamento for
+confirmado." Só quando passa a "Confirmado" abre automaticamente a tela 36B.
+
+TELA 36B - PAGAMENTO CONFIRMADO (comprador)
+É a PENÚLTIMA tela do pagamento: aparece logo a seguir à confirmação do dinheiro,
+e é a PRIMEIRA vez que o local aparece. Ordem, de cima para baixo:
+ 1. Selo "Pagamento confirmado" e a frase "Pagamento confirmado! O teu dinheiro
+    está protegido no Cofre. Avisamos quando o produto chegar ao Ponto Seguro."
+ 1b. RESUMO DA COMPRA: foto e nome do produto, vendedor (nome de apresentação),
+    número da compra, preço, taxa de proteção, total pago, data e hora.
+ 2. CARTÃO "PONTO SEGURO + MAPA" (2.8 h): nome, endereço, ponto de referência,
+    horário, MAPA com marcador e "Abrir mapa".
+ 3. Prazo e "Só levantas depois de o produto ser depositado."
+ 4. O que levar: BI e comprovativo de compra.
+ 5. Comprovativo de compra (pré-visualização com QR e número da compra), com
+    "Descarregar PDF" e "Partilhar". Mostra o mesmo resumo do Ponto (ver 6.1).
+ 6. Área SEPARADA "Ver código secreto" > 38.
+Botões: "Ver acompanhamento da compra" > 37; "Descarregar comprovativo".
+Se outro comprador pagou primeiro: avisar e reembolsar na totalidade.
+
+TELA 37 - ACOMPANHAMENTO DA COMPRA E COFRE
+Linha de estados: Aguardando pagamento, Comprovativo recebido, Pagamento em
+verificação, Pagamento confirmado, Dinheiro no Cofre, Aguardando depósito, No
+Ponto Seguro, Entrega confirmada, Libertação autorizada, Transferência em
+processamento, Transferência concluída, Transação concluída.
+Local aprovado: Dinheiro no Cofre, Aguardando entrega, Entrega confirmada.
+Alternativos: Comprovativo suspeito, Pagamento rejeitado, Produto recusado, Em
+disputa, Cofre bloqueado, Código expirado, Código inválido, Prazo expirado, A
+aguardar devolução, Devolvido, Transferência falhada, Reembolso em
+processamento, Reembolso concluído, Cancelada.
+Mostra: estado atual, valor no Cofre, contador e, a partir de "Pagamento
+confirmado", o cartão "Ponto Seguro + Mapa" (2.8 h) com o mesmo mapa e dados da 36B
+(é o "registo da compra" onde o comprador volta a ver onde levantar). Antes da
+confirmação, no lugar do cartão: "O local é mostrado depois do pagamento
+confirmado."
+Botões: "Documentos" > 38; "Conversar" > 19; "Pedir mais 24 horas" (uma vez,
+antes de terminar; avisa o vendedor); "Cancelar" quando permitido; "Registar
+problema" > 42; "Avaliar" > 44 (após conclusão).
+Se o prazo terminar com o Ponto fechado, passa para a próxima hora de
+funcionamento e mostra a nova data.
+
+TELA 38 - DOCUMENTOS, QR, CÓDIGO E LOCAL
+COMPRADOR: comprovativo de compra (QR + número da compra); cartão "Ponto Seguro +
+Mapa" (2.8 h);
+"O que levar: BI e comprovativo de compra"; CARTÃO SEPARADO do código de 4
+dígitos, oculto até tocar em "Mostrar", com "Entrega este código só depois de
+testares o produto.", validade de 24 h e "Renovar código" (o anterior deixa de
+funcionar).
+VENDEDOR: guia de depósito com QR diferente, número da compra, Ponto e prazo;
+depois, comprovativo de depósito. Nunca vê o código.
+
+TELA 39 - CARTEIRA E HISTÓRICO
+Cartões: saldo disponível, saldo congelado, total recebido, total gasto.
+Lista com filtros: compras, vendas, transações, comissões, transferências,
+reembolsos, disputas. "Descarregar extrato (PDF)".
+Exemplo de venda: 250.000 Kz, comissão 5% = 12.500 Kz, vendedor 237.500 Kz.
+
+TELA 40 - COMPRAS
+Lista: foto, produto, valor, data, estado, contador. Filtros: em curso,
+concluídas, canceladas/reembolsadas. Tocar > 37.
+
+TELA 41 - RECEBER VALOR (só com o local aprovado ativado pelo Admin)
+Vendedor vê: produto, comprador, valor, taxa, líquido, estado do Cofre, quatro
+caixas para o código e "Confirmar".
+Regras: o comprador testa no local e só entrega o código se aceitar. Há problema:
+abre disputa. Levou o produto sem dar o código: o vendedor abre disputa. Nunca
+para produtos com Passaporte. 3 erros bloqueiam.
+
+TELA 42 - DISPUTA
+Abrir: motivo*, descrição*, fotos e vídeo. Acompanhar: estado, "dinheiro
+congelado", provas das duas partes, "Juntar prova", decisão e motivo.
+Regras: nada é libertado nem reembolsado automaticamente; decisão exige dois
+Admins.
+
+TELA 43 - DENUNCIAR
+Motivo*: anúncio falso, vendedor suspeito, comprovativo falso, fotografia
+roubada, produto diferente, produto roubado, tentativa de burla, outro.
+Descrição* e provas. "Enviar" > confirmação com número. Chega ao Admin. Aberta a
+partir do Passaporte, já vem ligada a ele.
+
+TELA 44 - AVALIAÇÕES
+Estrelas* (1 a 5) e comentário*; "Enviar". Só após transação concluída; uma por
+pessoa e transação; comprador e vendedor avaliam-se; a reputação e os selos
+recalculam-se.
+
+----------------------------------------------------------------------
+H. AGENTE
+----------------------------------------------------------------------
+TELA 45 - LOGIN E PAINEL
+Login próprio (conta criada só pelo Admin; sem "Criar conta").
+Painel: nome do Ponto; botões grandes "RECEBER DO VENDEDOR" e "ENTREGAR AO
+COMPRADOR"; listas A aguardar depósito, No Ponto, A aguardar devolução,
+Concluídas; pesquisa; "Ler QR" e introdução manual. Só compras do seu Ponto.
+
+TELA 46 - RECEBER DO VENDEDOR
+Passo 1: ler o QR da guia (ou número).
+Passo 2: compra, produto, fotos, série declarada, nome e foto do vendedor, prazo.
+Passo 3: "BI confere com o vendedor"*.
+Passo 4: inspeção*: série/IMEI lido; liga e funciona; testes por categoria
+(computador: ecrã, teclado, bateria, portas; telemóvel: ecrã, câmara, som,
+bateria, rede); estado e defeitos; acessórios; 3 fotos no mínimo e 1 vídeo curto.
+Passo 5: aguardar a confirmação do vendedor (25B).
+Botões:
+- "REGISTAR DEPÓSITO": só com tudo preenchido; guarda Agente, Ponto, data e
+  hora; gera o comprovativo; só então avisa o comprador.
+- "RECUSAR PRODUTO": motivo* e prova*; produto fica com o vendedor, dinheiro no
+  Cofre, Admin decide.
+Bloqueios: série diferente, produto roubado, QR inválido, repetido ou de outro
+Ponto. Depois de registado não se edita; só se acrescentam notas. Sem internet
+não confirma.
+Devolução: ler QR do vendedor, confirmar BI e série, fotografar a saída,
+registar; o vendedor confirma em 25C.
+
+TELA 47 - ENTREGAR AO COMPRADOR
+Passo 1: ler o QR do comprovativo de compra.
+Passo 2: compra, nome e foto do comprador, registo do depósito, prazo.
+Passo 3: confirmar BI (só o próprio levanta).
+Passo 4: comprador testa; Agente confirma a mesma série.
+Passo 5:
+- ACEITAR: o comprador dá ou digita o código (campo oculto, o Agente não o vê)
+  > "CONFIRMAR ENTREGA". O servidor valida: certo, desta compra, válido, não
+  usado, dinheiro no Cofre, produto neste Ponto, sem disputa. Ecrã de SUCESSO:
+  só então o Agente entrega o produto.
+- "REGISTAR PROBLEMA": motivo*, descrição*, fotos e vídeo. Código não é usado,
+  dinheiro congelado, produto fica no Ponto, abre disputa (42).
+3 códigos errados: bloqueia e avisa o Admin. Duplo clique não liberta duas
+vezes.
+
+TELA 48 - DEVOLUÇÕES E HISTÓRICO
+Separadores: devoluções pendentes (abrem o fluxo de saída da 46) e histórico
+(depósitos, entregas, recusas, devoluções), com filtros e pesquisa.
+
+----------------------------------------------------------------------
+I. ADMINISTRADOR
+----------------------------------------------------------------------
+Menu lateral no computador; tabelas viram cartões no telemóvel. Cada Admin só vê
+as áreas atribuídas. Ninguém vê palavras-passe nem códigos secretos. Toda a ação
+importante fica na auditoria.
+
+TELA 49 - LOGIN ADMINISTRATIVO
+Login próprio e protegido (email*, palavra-passe*; sugestão: código SMS).
+
+TELA 50 - DASHBOARD + "EM CURSO AGORA"
+Totais: utilizadores, compradores, vendedores, agentes, Pontos, anúncios ativos e
+pendentes, denúncias, comprovativos suspeitos, transações em andamento, Cofres
+bloqueados, disputas pendentes, receitas. Cada cartão abre a lista.
+Em curso agora (tempo real): transações por estado, depósitos e entregas a
+decorrer, prazos a terminar, Cofres bloqueados, alertas da IA, conversas
+sinalizadas.
+Pesquisa global: nome, código da compra, código do Passaporte, série/IMEI,
+telefone.
+
+TELA 51 - UTILIZADORES E FICHAS
+Lista: pesquisar, criar, editar, aprovar/rejeitar verificações, suspender,
+reativar, banir, repor acesso, abrir ficha. O Admin Principal cria outros
+administradores e define permissões.
+FICHA (separadores):
+- Resumo: dados, estado, verificação, selo, avaliações, avisos, medidas.
+- Atividade: entradas e saídas, dispositivo e endereço de rede, anúncios,
+  propostas, compras, pagamentos, levantamentos, depósitos, entregas,
+  avaliações, denúncias feitas e recebidas, alterações de perfil.
+- Anúncios, compras e vendas.
+- Ficheiros e resultados da IA.
+- Conversas: interlocutor, produto, data, n.º de mensagens, sinais. O conteúdo só
+  abre se sinalizada, ligada a denúncia, disputa ou investigação, ou por decisão
+  do Admin Principal; sempre com motivo escrito e registo na auditoria.
+- Financeiro: pagamentos, Cofre, carteira, comissões, reembolsos.
+- Denúncias e disputas.
+- Segurança: sessões, dispositivos, tentativas de código, alertas.
+MEDIDAS (botão "Tomar medida"): advertência; limitar chat; limitar compras ou
+vendas; suspender por prazo; banir; reativar; exigir nova verificação; terminar
+sessões; revogar verificação; pausar/remover anúncios; congelar transação ou
+Cofre; cancelar reserva; marcar produto como roubado.
+Regras: motivo escrito*, responsável, data, provas; utilizador notificado com
+motivo e prazo; banimento definitivo exige dois Admins; compra em curso é sempre
+concluída ou reembolsada; nenhum Admin age sobre a própria conta ou compras; o Admin Principal vê o que
+cada Admin fez (os Admins também são fiscalizados);
+contestação (via 61) revista por Admin diferente.
+
+TELA 52 - VERIFICAÇÕES E ANÁLISES POR IA
+Fila: tipo de ficheiro, utilizador, resultado, grau de confiança, motivos, versão
+do modelo, data, histórico. Ver ficheiro (lado a lado nos BI). "Aprovar" ou
+"Rejeitar" com motivo*. Alerta para várias análises suspeitas na mesma conta.
+
+TELA 53 - AGENTES E PONTOS SEGUROS
+Agentes: criar, editar, suspender, reativar, desativar, associar a UM Ponto.
+Pontos: nome*, morada*, descrição de como chegar*, foto da fachada*, município*, ponto de referência, horário, mapa (marcar o
+local exato e guardar as coordenadas, com pré-visualização); valor de
+cobertura (seguro/caução), limite por produto, aceita volumosos, valor pago por
+serviço, estado do acordo; "Suspender Ponto" (dois Admins); reatribuir compras.
+Sem acordo, seguro/caução, espaço fechado, câmaras ou registo: suspenso.
+Ficha do Agente: depósitos e entregas (fotos, vídeos, série), tempo médio,
+divergências, recusas, disputas, ocorrências, taxa de problemas, comparação com
+outros; alertas (muitas recusas, muitos erros de código, registos fora do
+horário).
+Locais aprovados: gerir lista.
+
+TELA 54 - ANÚNCIOS E PASSAPORTES
+Aprovar, rejeitar (motivo), mudar estado, remover, repor; identificar suspeitos;
+validar Passaportes; marcar como roubado; gerir categorias.
+
+TELA 55 - DENÚNCIAS, CONVERSAS SINALIZADAS E APOIO
+Separadores: Denúncias (envolvidos, produto, motivo, provas, mensagens, data,
+estado, valor bloqueado, decisão e resolução); Conversas sinalizadas (mensagem,
+data, motivo, contexto; advertir, limitar ou suspender; 3 sinais em 7 dias
+geram alerta); Pedidos de apoio (número, assunto, anexos, estado, resposta).
+
+TELA 56 - DISPUTAS
+Registo do Agente, fotos, vídeos, série, mensagens, histórico, participação à
+polícia; "Propor libertação" ou "Propor reembolso" com motivo*. Só executa com a
+aprovação de um SEGUNDO Admin. Fraude comprovada pode banir.
+
+TELA 57 - GESTÃO FINANCEIRA / COFRE (e "Transações")
+Totais: recebido, bloqueado, a confirmar, autorizado, transferido, devolvido,
+comissões, taxas de proteção, taxas por não levantar, pagamentos aos Pontos,
+compensações, problemas, Cofres bloqueados, disputas.
+Tabela: código, comprador, vendedor, produto, valor, comissão, líquido, estados
+do pagamento, entrega, Cofre e transferência; cada linha com histórico completo.
+Ações: confirmar/rejeitar pagamento; bloquear; desbloquear após análise;
+autorizar libertação e reembolso; repetir transferência falhada; perdoar taxa por
+motivo sério provado.
+
+TELA 58 - CONFIGURAÇÕES
+Taxas (comissão, proteção, não levantar e repartição, pagamento ao Ponto); valor
+mínimo de anúncio; exceção de local aprovado (vem DESATIVADA) e valor máximo;
+prazos (depósito, levantamento, devolução, local aprovado); duração da reserva;
+limite da reserva em análise; dias até arquivar vendido; retenção de dados;
+limites de ficheiros, voz e tentativas; categorias; moderação; segurança;
+estados dos anúncios; textos de notificações; permissões; documentos aceites.
+
+TELA 59 - AUDITORIA
+Lista só de leitura: responsável, ação, alvo, data, motivo, Ponto, compra.
+Filtros e pesquisa. Ninguém apaga; correções fazem-se com novos registos.
+
+----------------------------------------------------------------------
+J. AJUDA E PÁGINAS LEGAIS
+----------------------------------------------------------------------
+TELA 60 - CENTRO DE AJUDA
+Como funciona a compra protegida, dicas de segurança, o que fazer num problema,
+perguntas frequentes, pesquisa, "Contactar o apoio" > 61.
+
+TELA 61 - CONTACTAR O APOIO
+Assunto*, descrição*, anexos, ligação a uma compra; "Enviar"; lista dos meus
+pedidos com número e estado. Serve também para contestar medidas.
+
+TELA 62 - TERMOS, PRIVACIDADE E POLÍTICA CONTRA BURLAS
+Três separadores. Incluem: regras dentro/fora da plataforma, responsabilidade
+pela guarda, apresentação dos proprietários, análise automática das conversas.
+
+----------------------------------------------------------------------
+K. ECRÃS COMPLEMENTARES
+----------------------------------------------------------------------
+TELA 63 - LISTA DE CONVERSAS
+Cada linha: foto, nome, produto, última mensagem, hora, não lidas. Pesquisa e
+filtros Todas, Não lidas, Compras em curso, Bloqueadas. Tocar > 19.
+
+TELA 64 - ERROS E ESTADO DO SISTEMA
+Quatro versões: página não encontrada, sem permissão, sem ligação, manutenção.
+Cada uma com explicação e "Voltar ao início".
+
+======================================================================
+6. DOCUMENTOS PDF E NOTIFICAÇÕES
+======================================================================
+6.1. Modelo ÚNICO de documento (nenhum sai sem identidade visual)
+Usado em: guia de depósito, comprovativo de depósito, de compra, de entrega, de
+transferência, de reembolso, de devolução, extrato da carteira, resumo de disputa
+e qualquer outro.
+- Topo: logótipo, "REUSA AO" e título do documento.
+- Número, data e hora; selo de estado ("Pagamento confirmado", "Depósito
+  registado").
+- Blocos: produto; comprador ou vendedor; Ponto Seguro; valor; prazos.
+- Cores, tipografia e cantos da secção 2; rodapé com "Compra melhor. Vende
+  melhor. Confia mais."; marca "Simulado" no protótipo.
+- A4, legível no telemóvel e a preto e branco. Papel não é obrigatório.
+- Guia de depósito e comprovativo de compra: QR no fundo com o número da compra
+  por baixo. O QR só tem um identificador aleatório.
+- MAPA NO DOCUMENTO: o comprovativo de compra e a guia de depósito levam a descrição
+  completa do Ponto escrita. Para o mapa, incluir uma imagem estática do mapa com o
+  marcador (se a integração permitir) e, sempre, a ligação "Abrir no mapa" e um
+  segundo QR pequeno "Mapa do Ponto" (leva à localização). Se a imagem do mapa
+  não carregar, o documento sai na mesma só com o texto e a ligação. O mapa
+  interativo vive no ecrã; o PDF leva a versão estática.
+- Comprovativo de compra: é o registo para GUARDAR. Leva as mesmas informações da
+  tela "Pagamento confirmado": resumo da compra, local do Ponto em destaque (nome, endereço, ponto de
+  referência, horário, data e hora limite, ligação ao mapa, levar BI e
+  comprovativo). Existe como ecrã e PDF para descarregar e partilhar. A guia do
+  vendedor mostra os mesmos dados do Ponto e o prazo de depósito.
+- NUNCA incluir o código secreto nem o número do BI. O QR não dispensa a
+  verificação da identidade.
+
+6.2. Notificações do percurso (na aplicação e, se ativado, por SMS)
+ Evento | Quem e texto | Abre
+ 1 Comprovativo enviado | Comprador: "Recebemos o teu comprovativo. Estamos a
+   verificar o pagamento." | 37
+ 2 Pagamento confirmado | Comprador: ver 36B. Vendedor: "Pagamento confirmado!
+   O valor está protegido no Cofre REUSA AO. Leva o produto ao Ponto Seguro até
+   [data e hora]." | 36B / 25 e 38
+ 3 Rejeitado ou suspeito | Comprador: motivo e como corrigir. Admin: alerta se
+   suspeito | 36 / 57
+ 4 Depósito registado | Comprador: "O teu produto já está no Ponto Seguro!
+   Levanta-o em [nome e endereço] até [data e hora limite]. Leva o BI e o
+   comprovativo de compra." (com mapa, horário, referência, contagem de 48 h e
+   QR; estado "Pronto para levantar"). Vendedor: "Depósito registado. Aqui está o
+   teu comprovativo de depósito." | 37 / 38
+ 5 Prazo a terminar | Comprador às 24 h e 3 h; vendedor no prazo de depósito:
+   tempo que falta e local | 37 / 25
+ 6 Produto recusado | Vendedor e comprador: motivo, dinheiro continua protegido.
+   Admin: pedido de decisão | 37 / 56
+ 7 Entrega confirmada | Comprador: "Levantamento concluído. Avalia o vendedor."
+   Vendedor: "O comprador aceitou. O teu valor está a caminho." | 44 / 25
+ 8 Transferência concluída | Vendedor: valor líquido e comissão | 39
+ 9 Disputa aberta | Comprador, vendedor, Admin: dinheiro congelado e como juntar
+   provas | 42 / 56
+10 Prazo de levantamento expirado | Ambos: taxa aplicada, reembolso, produto de
+   volta | 37 / 25
+11 Devolução pronta | Vendedor: local e prazo | 25
+12 Reembolso concluído | Comprador: valor e data | 39
+Outras: mensagem, proposta, produto vendido, anúncio aprovado ou rejeitado,
+código disponível (sem o número), avaliação, alerta de risco, Cofre atualizado.
+Todas se podem marcar como lidas.
+
+======================================================================
+7. REGRAS DO SERVIDOR (NÃO SE VEEM NA TELA)
+======================================================================
+7.1. Dinheiro
+- O dinheiro entra primeiro na conta financeira oficial da REUSA AO, pela
+  solução integrada; nunca vai direto ao vendedor no fluxo protegido.
+- Confirmado: bloquear no Cofre, passar o anúncio a "Reservado" (atómico), gerar
+  comprovativo, guia (QR diferente) e código, e notificar.
+- Recusar compra de produto Reservado ou Vendido mesmo que o botão seja
+  contornado. Dois pagamentos: vale o primeiro confirmado; o outro é avisado e
+  reembolsado na totalidade.
+- Volta a "Disponível" se: pagamento rejeitado, compra cancelada, prazo de
+  depósito expirado ou reembolso. Se não foi levantado e voltou ao vendedor, ele
+  escolhe reativar ou pausar.
+- "Vendido" quando a transação conclui. Arquivar 3 dias após "Transferência
+  concluída" (se a transferência falhar, não conta). Fotos, vídeos e descrição
+  ficam em privado para disputas e auditoria. Passaporte, proprietários e
+  denúncias nunca se apagam. Compra cancelada não arquiva.
+- Guardar: total, percentagem, comissão, líquido, referência, data da
+  autorização, estado da transferência. Comissão como receita.
+- Libertação acontece UMA só vez.
+- LOCAL DO PONTO SEGURO E MAPA: o servidor só devolve nome, endereço, horário, ponto de
+  referência, coordenadas do mapa e imagem do mapa quando o pagamento daquela compra
+estiver CONFIRMADO pelo
+  Cofre. Antes disso, qualquer pedido (mesmo contornando o ecrã) recebe só
+  "O local é mostrado depois do pagamento." Vale para anúncio, resumo, chat e
+  notificações. Só o comprador dessa compra e o vendedor (depois do pagamento
+  confirmado) veem o local.
+- No mesmo instante da confirmação, o servidor gera DOIS documentos diferentes:
+  (1) comprovativo de compra do comprador, com QR e resumo do Ponto; (2) guia de
+  depósito do vendedor, com outro QR e os mesmos dados do Ponto e o prazo. A guia
+  não é o comprovativo do comprador reenviado: nunca contém o código secreto.
+  Ambos aparecem no ecrã e na notificação de cada um.
+
+7.2. Código secreto
+4 dígitos, único por transação; só o comprador o vê; nunca em documentos, QR,
+notificações, chat, registos ou ecrãs de vendedor, Agente ou Admin; válido 24 h e
+renovável; não reutilizável; 3 erros bloqueiam e avisam o Admin; registar as
+tentativas sem guardar o código em texto legível.
+
+7.3. Taxas (todas configuráveis, mostradas antes de pagar; valores são exemplos)
+- Comissão do vendedor: 5%.
+- Taxa de proteção do comprador: 1.000 Kz.
+- Pagamento ao Ponto por serviço concluído: 1.500 Kz (pago pela REUSA AO; o
+  Agente é funcionário do parceiro; sem serviço, sem pagamento).
+- Taxa por não levantar: 3%, mín. 1.000 e máx. 10.000 Kz, nunca acima do
+  reembolso; repartida 50/50 entre Ponto e vendedor; nesse caso devolve-se a
+  taxa de proteção.
+- Não se cobra se: Ponto fechado ou indisponível; força maior aceite; problema do
+  vendedor; Agente registou problema.
+- Vendedor não deposita ou Ponto responsável: reembolso total, incluindo a taxa.
+- Exemplo: venda 250.000 Kz; comprador paga 251.000; vendedor recebe 237.500;
+  REUSA AO fica com 13.500 e paga 1.500 ao Ponto.
+
+7.4. Prazos
+Depositar 48 h (senão reembolso). Levantar 48 h a contar do aviso (senão
+devolução e reembolso menos a taxa). Uma prorrogação de 24 h. Recolha de
+devoluções e entrega em local aprovado: definidos pelo Admin. Nenhum prazo
+liberta ou reembolsa uma compra em disputa.
+
+7.5. Entrega
+- Ponto Seguro obrigatório por padrão, sem valor mínimo. Produtos com Passaporte
+  passam SEMPRE pelo Ponto.
+- Exceção de local aprovado: só o Admin ativa; só categorias sem Passaporte
+  (Roupa, Casa, Acessórios), até ao valor máximo.
+- Volumosos só em Pontos aptos; o Ponto só recebe até ao valor da cobertura.
+
+7.6. Responsabilidade pela guarda (cadeia de custódia)
+Do depósito até à entrega ou devolução, o Ponto é o depositário. Cada passagem
+regista quem entregou, quem recebeu, data, hora, fotos, vídeo, série, estado e
+acessórios, confirmada pelas duas partes.
+- Desaparece, roubado ou danificado no Ponto: comprador reembolsado (preço e
+  taxa); vendedor compensado pelo seguro/caução; ocorrência no Passaporte e no
+  Ponto.
+- Defeito novo não registado: tratado como dano no Ponto.
+- Defeito já no registo e fora do anúncio: responde o vendedor; reembolso total,
+  devolução e peso na reputação.
+- Dano depois de aceite: responde o comprador; disputa só com fraude comprovada.
+- Dúvida: decidem dois Admins.
+- Negligência ou fraude do Agente: responde o Ponto; Agente suspenso.
+
+7.7. Análise por IA (no servidor, em todos os ficheiros)
+Ficheiros: BI e selfie, comprovativos, fotos e vídeos de anúncios, Passaportes,
+revendas e Agente, provas de denúncias e disputas.
+- Documentos: legibilidade, tipo, coerência frente/verso/registo, formato,
+  validade, edição, foto de ecrã ou fotocópia, rosto compatível, foto na hora e
+  não repetida, BI noutra conta.
+- Comprovativos: valor, referência, operação, data, hora, titular, reutilização,
+  edição (fontes, alinhamento, metadados, compressão).
+- Fotos: corresponde a categoria, título e descrição; tirada da internet ou usada
+  noutro anúncio; foto de ecrã; código visível; não usada antes no mesmo
+  Passaporte.
+- Vídeos: 10 s, ligado e a funcionar, código visível, mesmo produto, sem cortes,
+  não é gravação de ecrã nem antigo.
+- Cruzada: ficheiros entre si e com os dados (marca, modelo, cor, riscos, série,
+  código); Agente contra anúncio e Passaporte; provas contra o registo.
+Resultado: Compatível, Atenção, Suspeito ou Inconclusivo, com motivos, confiança,
+versão do modelo e data (ex.: "O número do BI da frente não coincide com o do
+verso"). A IA nunca rejeita nem bane sozinha.
+
+7.8. Conversas
+Analisar texto e transcrição de voz: números, emails, links, IBAN/NIB; WhatsApp,
+"zap", Telegram, Instagram, Messenger; "passa-me o teu número", "falamos lá",
+"paga por fora", "sem passar pela plataforma", "mais barato fora", "faz
+transferência direta", "envia o comprovativo no WhatsApp"; disfarces (letras
+separadas, números por extenso, símbolos). Também texto dentro de imagens e PDF,
+e vírus nos ficheiros. Guardar a ocorrência com contexto. 3 sinais em 7 dias
+alertam o Admin. Só pessoal autorizado lê mensagens sinalizadas ou em disputa. O histórico do chat
+é guardado para disputas, respeitando a privacidade.
+
+7.9. Segurança e dados
+Autenticação segura, autorização por perfil, rotas protegidas, validação no
+servidor, proteção de documentos, comprovativos e códigos, registos persistentes
+(quem, quando, em que Ponto e compra), erros sem dados privados. Uma pessoa, uma
+conta; BI, telefone ou conta bancária de banido não se reutiliza.
+
+======================================================================
+8. BASE DE DADOS, INTEGRAÇÕES, PROTÓTIPO E DEMONSTRAÇÃO
+======================================================================
+8.1. Base de dados: utilizadores, perfis, compradores, vendedores, agentes,
+administradores, Pontos Seguros, locais aprovados, anúncios, categorias, fotos,
+vídeos, favoritos, conversas, mensagens (texto, fotos, voz), alertas de conversa,
+bloqueios, pedidos de apoio, notificações, avaliações, denúncias, Passaportes,
+histórico de propriedade, verificações, sinais de risco, pagamentos,
+comprovativos, transações, Cofres, códigos, depósitos, entregas, devoluções,
+carteiras, comissões, disputas, reservas, revendas, cadeia de custódia,
+compensações, pagamentos a parceiros, configurações e auditoria.
+
+8.2. Ligações obrigatórias: anúncio publicado aparece na pesquisa; compra cria
+transação; iniciar pagamento reserva 30 min; pagamento confirmado atualiza o
+Cofre, marca Reservado e gera código e documentos; depósito avisa o comprador;
+código válido liberta; venda concluída atualiza o Passaporte; avaliação
+recalcula reputação; denúncia chega ao Admin; anúncio removido sai da pesquisa
+sem apagar histórico; revenda cria anúncio ligado ao mesmo Passaporte.
+
+8.2b. Mapa: usar OpenStreetMap (como já aparece no protótipo) ou serviço
+equivalente, com atribuição visível, marcador no Ponto e imagem estática para o
+PDF. As coordenadas de cada Ponto são guardadas na tela 53 (Admin), com pré-
+visualização do mapa ao criar ou editar o Ponto.
+
+8.3. Protótipo: simular SMS, verificação, análise por IA, pagamento, entrada do
+dinheiro, Cofre, Pontos, Agentes, entrega, código, comissão, transferência,
+reembolso e carteira. Identificar como "Simulado", "Pendente", "Confirmado em
+demonstração" ou "Rejeitado em demonstração". Nunca afirmar que houve dinheiro
+real. Arquitetura pronta para integrações reais. Reter e libertar dinheiro exige
+solução legalmente autorizada em Angola.
+
+8.4. Dados de demonstração (fictícios; sem documentos reais):
+iPhone 13, 350.000 Kz, Viana; PlayStation 5, 450.000 Kz, Talatona; Samsung Galaxy
+S22, 280.000 Kz, Luanda; Computador HP, 220.000 Kz, Benguela; Smart TV,
+180.000 Kz, Huíla; Mota usada, 650.000 Kz, Luanda.
+Criar compradores, vendedores, 1 Agente, 1 Ponto, 2 Admins, categorias, anúncios
+com e sem Passaporte, selos, avaliações, conversas, notificações, denúncias,
+transações, comprovativos e estados do Cofre. Um Passaporte com 3 proprietários
+(o 1.º "Registo inicial"), uma denúncia pendente e uma rejeitada.
+
+======================================================================
+9. FASES DE DESENVOLVIMENTO
+======================================================================
+1. Estrutura, design, navegação, componentes, responsividade e interatividade.
+2. Acessos, autenticação (cinco perfis) e permissões. Telas 1-6, 45, 49, 64.
+3. Início, pesquisa, filtros, anúncios, detalhes, perfis, favoritos (contas demo
+   já verificadas até à fase 5). Telas 14-18, 23-24.
+4. Chat, negociação, notificações, perfil e ajuda. Telas 7, 19, 20, 60-63.
+5. Verificação, IA, Passaporte, Meus Produtos, revenda, selos, riscos, denúncias
+   e avaliações. Telas 8-13, 21-22, 26-34, 43-44, 65.
+6. Pagamento, comprovativos, reserva, Cofre, código, comissão, carteira. Telas
+   25, 35-37, 39-40.
+7. Pontos, Agente, depósito, entrega, devoluções e documentos. Telas 38, 41,
+   45-48.
+8. Administração completa e disputas. Telas 42, 50-59.
+9. Idiomas, temas, testes e correções.
+No fim de cada fase, dizer o que funciona, o que falta e o que está simulado. Não
+parar na primeira fase.
+
+======================================================================
+10. TESTES E CRITÉRIOS DE ACEITAÇÃO
+======================================================================
+ACESSO: visitante explora mas não compra nem conversa; login obrigatório; Agente
+sem registo público; Admin e Agente com área própria; permissões respeitadas.
+MARKETPLACE: publicar, editar, pausar, reativar, eliminar, pesquisar, filtrar,
+favoritos, chat, negociação, notificações.
+CONFIANÇA: Passaporte único, histórico, alertas, verificação, selos, denúncias,
+avaliações.
+ADMIN: (1) fichas com todos os separadores; (2) conversa só abre se sinalizada ou
+ligada a denúncia/disputa, com motivo e auditoria; (3) cada medida exige motivo,
+notifica e regista; (4) banimento definitivo exige dois; (5) suspender vendedor
+com compra paga não a deixa sem destino; (6) contestação revista por outro
+Admin; (7) sem permissão não vê áreas; ninguém vê palavras-passe nem códigos;
+(8) "Em curso agora" em tempo real.
+CHAT E CONTA: (1) aviso fixo, "Saber mais" e aceitação antes da 1.ª mensagem;
+(2) contactos mascarados; (3) proposta de WhatsApp gera cartão e sinalização;
+(4) 3 sinais em 7 dias alertam o Admin; (5) voz: gravar, ouvir, cancelar, enviar,
+limite, transcrição; (6) bloquear, silenciar, denunciar; sem bloqueio em compra;
+(7) foto de perfil imprópria recusada; (8) mudar telefone, email ou conta exige
+código e avisa; (9) telefone e email nunca visíveis a outros; (10) eliminar conta
+com compra ativa é recusado.
+VERIFICAÇÃO E IA: (1) não verificado é levado à verificação e regressa; (2) os
+três envios em ecrãs separados; (3) BI editado, foto de ecrã ou rosto diferente
+fica "Suspeito"; (4) mesmo BI não entra em duas contas; (5) comprovativo
+adulterado ou repetido é "Suspeito"; (6) foto/vídeo reutilizado é recusado;
+(7) Admin decide com motivo; (8) menor de 18 não é aprovado; (9) telefone oculto,
+reenviar e alterar número funcionam.
+PASSAPORTE E REVENDA: (1) pago fica Reservado, chat ativo; (2) dois pagamentos;
+(3) cancelada/reembolsada volta a Disponível; (4) vendido sai 3 dias após a
+transferência e o Passaporte fica; (5) mostra proprietários, denúncias e anúncios;
+(6) visitante não vê nomes; (7) só o proprietário atual revende, dados
+automáticos, fotos e vídeo novos; "fotos antigas não geram alerta" (ver 11);
+(8) série de outro proprietário bloqueia; (9) reserva de 30 min, expiração e
+abusos; (10) ficheiro antigo recusado; (11) não verificado vê só o número;
+(12) a lista só aumenta; (13) três níveis de acesso e regresso ao Passaporte;
+(14) período, preço, estado e queixa, com resumo; (15) verificação cruzada;
+(16) nenhum botão sem ação.
+COMPRA PROTEGIDA: (1) depósito e entrega com sucesso; (2) não verificado tenta
+comprar; (3) comprovativo falso ou repetido; (4) série diferente; (5) produto
+roubado; (6) QR inválido, repetido ou de outro Ponto; (7) 3 códigos errados;
+(8) código expirado e renovado; (9) problema registado; (10) vendedor não
+deposita; (11) comprador não levanta; (12) devolução; (13) duplo clique em
+"Confirmar entrega"; (14) acesso indevido a ecrãs de Agente/Admin; (15) um só
+Admin não liberta nem reembolsa; (16) local aprovado só se ativado e nunca com
+Passaporte; (17) produto perdido no Ponto: reembolso e compensação; (18) defeito
+já registado: reembolso e devolução; (19) taxa por não levantar, taxa de proteção
+devolvida, nunca acima do reembolso; (20) valor acima da cobertura não avança;
+(21) pagamentos ao Ponto e taxas na Gestão Financeira; (22) antes do pagamento
+confirmado, o comprador não vê nome, endereço, horário nem mapa do Ponto em
+nenhum ecrã, nem pedindo diretamente ao servidor; (23) depois de confirmado, o
+local aparece no ecrã "Pagamento confirmado", no comprovativo de compra e nos
+detalhes da compra; (24) pagamento confirmado gera o comprovativo de compra com
+QR para o comprador e, ao mesmo tempo, a guia de depósito com outro QR para o
+vendedor, que é notificado; (25) o código secreto não aparece em nenhum dos dois
+documentos; (26) com o comprovativo "Em análise", "Suspeito" ou "Rejeitado", o
+mapa e o Ponto não aparecem; (27) assim que o pagamento é confirmado, a tela 36B
+mostra o cartão com o mapa e a descrição, e o mesmo mapa está no registo da compra
+(37); (28) o comprovativo de compra em PDF traz a descrição do Ponto, o mapa
+(estático) e a ligação "Abrir no mapa"; (30) a tela de depois do pagamento mostra resumo da compra, mapa e descrição de
+como chegar, e o comprovativo guardado traz as mesmas informações; (31) o
+comprovativo de pagamento enviado chega à fila do Admin (telas 52 e 57), que o
+analisa além da IA; (29) "Abrir mapa" abre a rota no
+telemóvel; se o mapa falhar, o endereço escrito continua visível.
+INTERFACE: PT, EN, claro, escuro e preferências guardadas.
+DISPOSITIVOS: larguras 360, 390, 768, 1024 e 1440 px, vertical e horizontal, sem
+deslocamento horizontal; menus, tabelas, formulários e diálogos adaptados;
+botões de 44 px com foco, premido e carregamento; câmara, microfone e QR no
+telemóvel; tempo real; ligação lenta com esqueletos e erros; uso só com teclado.
+Corrigir os erros e indicar o que passou, o que falhou e o que está simulado.
+
+======================================================================
+11. PONTOS A CONFIRMAR (pergunta antes de decidir)
+======================================================================
+Enquanto não houver resposta, usa a SUGESTÃO e diz que a usaste.
+1. Quem escolhe o Ponto Seguro? O comprador "só vê os Pontos que cobrem o
+   preço", mas o local não pode aparecer antes do pagamento. SUGESTÃO: o sistema
+   atribui automaticamente um Ponto apto pela zona e cobertura, sem o revelar.
+2. O código secreto vale 24 h, mas há até 48 h para depositar e 48 h para
+   levantar: na maioria dos casos pode expirar antes do uso. SUGESTÃO: as 24 h
+   começam quando o produto chega ao Ponto (ou o código é gerado a pedido).
+3. O Passaporte é obrigatório nas categorias duráveis ou opcional? E
+   "Eletrodomésticos" conta como durável? SUGESTÃO: obrigatório para telemóveis,
+   computadores, PlayStation, televisores e motas; opcional nos eletrodomésticos.
+4. O teste "fotos antigas não geram alerta" parece contrariar a regra de recusar
+   ficheiros antigos na revenda. SUGESTÃO: as fotos guardadas no histórico do
+   mesmo produto não geram alerta de "foto repetida", mas reenviá-las é recusado.
+5. No menu do Admin, "Transações" e "Gestão Financeira" não têm telas separadas.
+   SUGESTÃO: "Transações" é um separador da tela 57.
+6. O que acontece se o vendedor não concordar com a inspeção? SUGESTÃO: botão
+   "Não concordo" com nota (tela 25B); o depósito não se regista até haver acordo
+   ou decisão do Admin.
