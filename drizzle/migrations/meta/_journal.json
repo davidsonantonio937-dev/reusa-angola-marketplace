@@ -43,6 +43,13 @@
       "when": 1797404801032,
       "tag": "0005_reusa_persist_product_passport",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798468577422,
+      "tag": "0006_reusa_read_published_listing_media",
+      "breakpoints": true
     }
   ]
 }

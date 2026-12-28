@@ -1,0 +1,3 @@
+CREATE POLICY "Published listing media read access" ON storage.objects FOR SELECT TO anon,authenticated USING (bucket_id='marketplace-media' AND EXISTS (SELECT 1 FROM public.listings l WHERE l.status='active' AND (name=ANY(l.image_paths) OR name=l.video_path)));
+CREATE INDEX IF NOT EXISTS listings_image_paths_idx ON public.listings USING gin(image_paths);
+CREATE INDEX IF NOT EXISTS listings_video_path_idx ON public.listings(video_path) WHERE video_path IS NOT NULL;

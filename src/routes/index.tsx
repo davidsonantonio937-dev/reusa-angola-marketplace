@@ -1008,6 +1008,9 @@ function ReusaApp() {
   const [passportPhoto, setPassportPhoto] = React.useState<File | null>(null);
   const [passportVideo, setPassportVideo] = React.useState<File | null>(null);
   const [passportListing, setPassportListing] = React.useState("");
+  const [passportSerial, setPassportSerial] = React.useState("");
+  const [passportCode, setPassportCode] = React.useState("");
+  const [passportSaving, setPassportSaving] = React.useState(false);
   const [identityFront, setIdentityFront] = React.useState<File | null>(null);
   const [identitySelfie, setIdentitySelfie] = React.useState<File | null>(null);
   const [smsEntered, setSmsEntered] = React.useState(false);
@@ -1089,17 +1092,17 @@ function ReusaApp() {
         setRole(initialRole);
         void supabase
           .from("profiles")
-          .select("full_name,account_type")
+          .select("full_name")
           .eq("id", user.id)
           .maybeSingle()
           .then(({ data: profile }) => {
             if (profile) {
               setActiveAccount((current) =>
                 current
-                  ? { ...current, full_name: profile["full_name"], account_type: profile["account_type"] as Role }
+                  ? { ...current, full_name: profile["full_name"] }
                   : current,
               );
-              setRole(profile["account_type"] as Role);
+
             }
           });
       }
@@ -1451,6 +1454,7 @@ function ReusaApp() {
         if (activationError) { await supabase.auth.signOut(); setAuthError(L.invalidLogin); return; }
       }
       const accountType = authRole;
+      sessionStorage.setItem(`reusa-profile-${data.user.id}`, accountType);
       setDemoMode(false);
       setActiveAccount({
         id: data.user.id,
@@ -1506,11 +1510,9 @@ function ReusaApp() {
       );
       return;
     }
-    setDemoMode(false);
-    setActiveAccount({ id: data.user?.id ?? "", email: authEmail, full_name: authName, account_type: authRole });
-    setRole(authRole);
-    setPanel(authRole === "seller" ? "dashboard" : "home");
-    toast.success(L.welcome);
+    await supabase.auth.signOut();
+    setAuthMode("login"); setAuthPassword(""); setPanel("auth");
+    toast.success(lang === "pt" ? "Conta criada. Inicia sessão com o teu email e palavra-passe." : "Account created. Sign in with your email and password.");
   }
   async function socialLogin(provider: "google" | "lovable") {
     const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
@@ -1572,6 +1574,8 @@ function ReusaApp() {
       const { error } = await supabase.rpc("activate_marketplace_profile", { requested_role: next });
       if (error) { toast.error(lang === "pt" ? "Não foi possível ativar este perfil. Tenta novamente." : "Could not activate this profile. Try again."); return; }
     }
+    sessionStorage.setItem(`reusa-profile-${activeAccount.id}`, next);
+    void queryClient.invalidateQueries({ queryKey: ["account-roles"] });
     setRole(next); setActiveAccount(old => old ? { ...old, account_type: next } : old);
     setPanel(next === "seller" ? "dashboard" : "home"); setModal("none");
     toast.success(lang === "pt" ? `Perfil de ${next === "seller" ? "vendedor" : "comprador"} ativado na mesma conta.` : `${next} profile activated on the same account.`);
@@ -1706,19 +1710,43 @@ function ReusaApp() {
   }
 
   const queryClient = useQueryClient();
+  const accountRoles = useQuery({
+    queryKey: ["account-roles", activeAccount?.id], enabled: hydrated && !demoMode && Boolean(activeAccount?.id),
+    queryFn: async () => { const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", activeAccount?.id ?? ""); if (error) throw error; return data; },
+  });
+  React.useEffect(() => {
+    if (demoMode || !activeAccount || !accountRoles.data) return;
+    const preferred = sessionStorage.getItem(`reusa-profile-${activeAccount.id}`);
+    const available = accountRoles.data.map(row => row.role);
+    const next: Role = (preferred === "buyer" || preferred === "seller") && available.includes(preferred) ? preferred : available.includes(role) ? role : available.includes("seller") ? "seller" : "buyer";
+    setRole(next);
+  }, [accountRoles.data, activeAccount?.id, demoMode]);
   const savedListings = useQuery({
     queryKey: ["marketplace-listings", activeAccount?.id ?? "guest", demoMode], enabled: hydrated && !demoMode,
     queryFn: async () => {
       const { data, error } = await supabase.from("listings").select("*").order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
-      return (data ?? []).map(row => ({
-        id: row.id, title: row.title, enTitle: row.title, description: row.description, price: row.price_kz,
-        category: row.category, province: row.province, municipality: row.municipality, state: row.item_condition,
-        image: row.image_urls[0] ?? "", images: row.image_urls, seller: row.seller_display_name,
-        sellerId: row.seller_id, rating: 0, passport: row.passport_code ?? "", verified: false,
-        views: row.views, messages: 0, risk: row.risk_level as Listing["risk"], status: row.status,
-        ...(row.video_url ? { video: row.video_url } : {}),
-      } satisfies Listing));
+      return await Promise.all((data ?? []).map(async row => {
+        let images = row.image_urls;
+        let videoUrl = row.video_url;
+        if (row.image_paths.length) {
+          const signed = await supabase.storage.from("marketplace-media").createSignedUrls(row.image_paths, 3600);
+          if (signed.data?.every(image => image.signedUrl)) images = signed.data.map(image => image.signedUrl ?? "");
+        }
+        if (row.video_path) {
+          const signed = await supabase.storage.from("marketplace-media").createSignedUrl(row.video_path, 3600);
+          if (signed.data?.signedUrl) videoUrl = signed.data.signedUrl;
+        }
+        return {
+          id: row.id, title: row.title, enTitle: row.title, description: row.description, price: row.price_kz,
+          category: row.category, province: row.province, municipality: row.municipality, state: row.item_condition,
+          image: images[0] ?? "", images, seller: row.seller_display_name,
+          sellerId: row.seller_id, rating: 0, passport: row.passport_code ?? "", verified: false,
+          views: row.views, messages: 0, risk: row.risk_level as Listing["risk"], status: row.status,
+          ...(row.serial_number ? { serialNumber: row.serial_number } : {}),
+          ...(videoUrl ? { video: videoUrl } : {}),
+        } satisfies Listing;
+      }));
     },
   });
   React.useEffect(() => {
@@ -1883,12 +1911,12 @@ function ReusaApp() {
       return;
     }
 
-    const currentAccount = activeAccount || {
-      id: "demo-seller",
-      full_name: "Ana Manuel",
-      email: "demo@reusa.ao",
-      account_type: "seller" as const,
-    };
+    if (passportSaving) return;
+    if (role !== "seller" || !activeAccount || (item.sellerId ? item.sellerId !== activeAccount.id : !demoMode || item.seller !== activeAccount.full_name)) { toast.error(lang === "pt" ? "Só podes criar Passaporte para os teus próprios anúncios." : "You can only create passports for your own listings."); return; }
+    if (item.passport) { toast.error(lang === "pt" ? "Este produto já tem Passaporte. Usa o mesmo registo." : "This product already has a passport. Use its existing record."); return; }
+    if (passportSerial.trim().length < 3 || !passportCode) { toast.error(lang === "pt" ? "Indica o número de série e escolhe o produto para gerar o código." : "Enter the serial and choose a product to generate its code."); return; }
+    const currentAccount = activeAccount;
+    setPassportSaving(true);
 
     // Medição segura do vídeo com timeout de 3 segundos para nunca congelar o botão
     let videoDuration: number | null = null;
@@ -1911,55 +1939,25 @@ function ReusaApp() {
       videoDuration = null;
     }
 
-    if (videoDuration !== null && videoDuration < 10) {
-      toast.error(lang === "pt" ? "O vídeo deve ter pelo menos 10 segundos." : "Video must be at least 10 seconds.");
-      return;
+    if (videoDuration === null || !Number.isFinite(videoDuration) || videoDuration < 10) {
+      toast.error(lang === "pt" ? "Não foi possível confirmar um vídeo de pelo menos 10 segundos. Escolhe um vídeo MP4 válido e tenta novamente." : "Could not confirm a video of at least 10 seconds. Choose a valid MP4 and try again.");
+      setPassportSaving(false); return;
     }
 
     try {
-      const categoryCode = (item.category || "ITEM")
-        .toUpperCase()
-        .replace(/[^A-Z]/g, "")
-        .slice(0, 6) || "AO";
-      const code = `AO-${categoryCode}-${String(Date.now()).slice(-4)}`;
-
-      // Se for vendedor real, sincroniza na base de dados de forma protegida
-      if (!demoMode && currentAccount.id && currentAccount.id !== "demo-seller") {
-        try {
-          const { data: existingListing } = await supabase
-            .from("listings")
-            .select("id")
-            .eq("id", item.id)
-            .maybeSingle();
-
-          if (!existingListing) {
-            await supabase.from("listings").insert({
-              id: item.id.match(/^[0-9a-f-]{36}$/i) ? item.id : crypto.randomUUID(),
-              seller_id: currentAccount.id,
-              title: item.title.length >= 10 ? item.title : `${item.title} - Verificado`,
-              category: item.category,
-              description: `Produto com Passaporte Digital REUSA auditado.`,
-              price_kz: item.price > 0 ? item.price : 1000,
-              province: item.province || "Luanda",
-              municipality: item.municipality || "Luanda",
-              item_condition: item.state || "Usado",
-              image_urls: item.image ? [item.image] : [],
-              video_url: item.video || null,
-              risk_level: "low",
-              status: "active",
-              passport_code: code,
-            });
-          } else {
-            await supabase
-              .from("listings")
-              .update({ passport_code: code })
-              .eq("id", item.id);
-          }
-        } catch {
-          // Mantém a criação operacional mesmo se a ligação à rede oscilar
-        }
+      const code = passportCode;
+      if (!demoMode) {
+        const photo = await uploadListingMedia(passportPhoto, currentAccount.id);
+        const video = await uploadListingMedia(passportVideo, currentAccount.id);
+        const { error } = await supabase.rpc("submit_product_passport", {
+          product_listing: item.id, code, serial: passportSerial.trim(), photo: photo.url, video: video.url,
+          photo_storage_path: photo.path, video_storage_path: video.path,
+        });
+        if (error) throw new Error("passport-save");
+        await queryClient.invalidateQueries({ queryKey: ["marketplace-listings"] });
+      } else {
+        await saveDemoListing({ ...item, passport: code, serialNumber: passportSerial.trim() });
       }
-
       // Atualiza o produto com o novo Passaporte Digital no estado da aplicação
       setListings((previous) =>
         previous.map((listing) => (listing.id === item.id ? { ...listing, passport: code } : listing)),
@@ -1978,14 +1976,14 @@ function ReusaApp() {
         "today",
       );
 
-      toast.success(lang === "pt" ? `Passaporte ${code} criado com sucesso!` : "Passport created successfully!");
+      toast.success(lang === "pt" ? `Passaporte ${code} guardado. Verificação ${demoMode ? "simulada" : "pendente"}.` : `Passport ${code} saved. Verification ${demoMode ? "simulated" : "pending"}.`);
       setPassportPhoto(null);
       setPassportVideo(null);
       setPassportListing("");
       navigate("dashboard");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Erro ao criar passaporte.");
-    }
+    } catch {
+      toast.error(lang === "pt" ? "Não foi possível guardar o Passaporte. Verifica a ligação e se este número de série já está registado. Os teus dados foram mantidos." : "Could not save the passport. Check your connection and whether this serial is already registered. Your form is preserved.");
+    } finally { setPassportSaving(false); }
   }
   async function submitIdentity(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -3793,7 +3791,7 @@ function ReusaApp() {
                 {userListings.length ? (
                   <div className="space-y-2">
                     <Label>{L.chooseListing} *</Label>
-                    <Select value={passportListing} onValueChange={setPassportListing}>
+                    <Select value={passportListing} onValueChange={id => { setPassportListing(id); setPassportCode(`AO-${crypto.randomUUID().slice(0,8).toUpperCase()}`); setPassportSerial(listings.find(row => row.id === id)?.serialNumber ?? ""); }}>
                       <SelectTrigger>
                         <SelectValue placeholder={lang === "pt" ? "Escolhe um anúncio" : "Choose a listing"} />
                       </SelectTrigger>
@@ -3812,6 +3810,9 @@ function ReusaApp() {
                     {L.noListings}
                   </div>
                 )}
+                {passportCode && <div className="privacy-callout"><TicketCheck size={20}/><span>{lang === "pt" ? "Escreve este código num papel e coloca-o ao lado do produto na fotografia e no vídeo:" : "Write this code on paper and place it beside the product in the photo and video:"} <strong>{passportCode}</strong></span></div>}
+                <InputField label={lang === "pt" ? "Número de série ou IMEI" : "Serial number or IMEI"} value={passportSerial} onChange={setPassportSerial} required max={80} />
+                <p className="auth-note">{lang === "pt" ? "Submissão para verificação; não é uma aprovação automática do produto. A análise por IA ainda não está integrada." : "Submitted for verification; this is not automatic product approval. AI analysis is not connected yet."}</p>
                 <div className="upload-field">
                   <Label>{L.verifyPhoto} *</Label>
                   <label className="upload-dropzone small-dropzone">
@@ -3848,7 +3849,7 @@ function ReusaApp() {
                     {pendingFormError}
                   </p>
                 )}
-                <Button className="form-primary" type="submit">
+                <Button className="form-primary" type="submit" disabled={passportSaving}>
                   <TicketCheck size={16} />
                   {L.startPassport}
                 </Button>
