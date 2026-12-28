@@ -892,15 +892,18 @@ const InputField = ({
   max?: number;
   id?: string;
   rows?: number;
-}) => (
+}) => {
+  const generatedId = React.useId();
+  const fieldId = id ?? generatedId;
+  return (
   <div className="space-y-2">
-    <Label htmlFor={id} className="text-sm font-semibold">
+    <Label htmlFor={fieldId} className="text-sm font-semibold">
       {label}
       {required && <span className="ml-1 text-destructive">*</span>}
     </Label>
     {rows ? (
       <Textarea
-        id={id}
+        id={fieldId}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
@@ -911,7 +914,7 @@ const InputField = ({
       />
     ) : (
       <Input
-        id={id}
+        id={fieldId}
         type={type}
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -925,6 +928,7 @@ const InputField = ({
     )}
   </div>
 );
+};
 const ProvinceSelect = ({
   value,
   onChange,
@@ -2331,7 +2335,7 @@ function ReusaApp() {
   const userListings = activeAccount
     ? listings.filter(
         (item) =>
-          demoMode ? (item.sellerId === activeAccount.id || (!item.sellerId && item.seller === activeAccount.full_name)) : item.sellerId === activeAccount.id,
+          item.status !== "removed" && (demoMode ? (item.sellerId === activeAccount.id || (!item.sellerId && item.seller === activeAccount.full_name)) : item.sellerId === activeAccount.id),
       )
     : [];
   const sellerReputation = reputationBadge({ daysActive: demoMode ? 45 : 0, sales: demoMode ? 12 : orders.filter(order => order.status === "released" && order.listing.sellerId === activeAccount?.id).length, rating: demoMode ? 4.8 : 0, complaints: 0, fastReplies: demoMode, troubleFreeDays: demoMode ? 45 : 0, firstSaleWellReviewed: demoMode });
@@ -3605,7 +3609,7 @@ function ReusaApp() {
                 <ShieldCheck size={20} />
                 <div>
                   <strong>{L.levels}</strong>
-                  <span>{L.silverRule}</span>
+                  <span>{demoMode ? L.silverRule : (lang === "pt" ? "O selo depende de vendas concluídas e avaliações reais; não é atribuído ao criar conta." : "Badges require completed sales and real reviews; creating an account does not grant one.")}</span>
                 </div>
               </div>
               <button onClick={() => navigate("passport")}>
@@ -3637,10 +3641,10 @@ function ReusaApp() {
                     {label}
                     <span>
                       {value === "live"
-                        ? userListings.length || SEED_LISTINGS.filter((item) => item.verified).length
+                        ? userListings.filter(item => (!item.status || item.status === "active") && !pausedIds.includes(item.id)).length
                         : value === "sold"
-                          ? orders.filter((item) => item.status === "released").length
-                          : "0"}
+                          ? userListings.filter(item => item.status === "sold").length
+                          : userListings.filter(item => item.status === "paused" || pausedIds.includes(item.id)).length}
                     </span>
                   </button>
                 ))}
@@ -3796,7 +3800,7 @@ function ReusaApp() {
                         <SelectValue placeholder={lang === "pt" ? "Escolhe um anúncio" : "Choose a listing"} />
                       </SelectTrigger>
                       <SelectContent>
-                        {userListings.map((item) => (
+                        {userListings.filter(item => item.status !== "removed").map((item) => (
                           <SelectItem key={item.id} value={item.id}>
                             {item.title}
                           </SelectItem>
@@ -3992,14 +3996,8 @@ function ReusaApp() {
                       type="button"
                       className="chat-attach"
                       aria-label={L.addPhoto}
-                      onClick={() => {
-                        notify(
-                          lang === "pt"
-                            ? "O envio de fotografias será integrado com o armazenamento no serviço final."
-                            : "Photo sharing connects to storage in the final service.",
-                          false,
-                        );
-                      }}
+                      disabled
+                      title={lang === "pt" ? "Envio protegido de anexos ainda não integrado." : "Protected attachments are not connected yet."}
                     >
                       <Camera size={17} />
                     </button>
