@@ -957,6 +957,11 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_user_file: { Args: { target: string }; Returns: Json }
+      admin_workspace: {
+        Args: { area: string; page_number?: number; search_text?: string }
+        Returns: Json
+      }
       can_admin: { Args: { area: string }; Returns: boolean }
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
       marketplace_access: { Args: { scope: string }; Returns: boolean }

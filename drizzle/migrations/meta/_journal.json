@@ -71,6 +71,13 @@
       "when": 1798469955827,
       "tag": "0009_reusa_private_verification_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798768579067,
+      "tag": "0010_reusa_admin_workspace_reads",
+      "breakpoints": true
     }
   ]
 }

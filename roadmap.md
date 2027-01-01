@@ -33,3 +33,5 @@
 - [ ] Restantes telas e integrações do novo prompt: manter discriminadas; nunca anunciar como concluídas sem teste.
 
 - [ ] Aplicar a escolha atualizada: bloquear compras/publicação reais sem identidade aprovada, sem aprovação fictícia conceder permissões reais.
+
+- [ ] Autorizar a conta indicada pelo utilizador como Administrador Principal e testar o acesso.
