@@ -78,6 +78,13 @@
       "when": 1798768579067,
       "tag": "0010_reusa_admin_workspace_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798849195495,
+      "tag": "0011_reusa_administration_live_queues",
+      "breakpoints": true
     }
   ]
 }

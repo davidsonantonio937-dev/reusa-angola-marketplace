@@ -105,6 +105,7 @@ const SELLER_PANELS = ["publish", "dashboard"];
 const MEMBER_PANELS = ["identity", "chat", "wallet", "notifications", "report", "review", "vault", "receipt", "delivery"];
 
 export function canOpenPanel(role: AppRole, panel: string) {
+  if (panel === "account" || panel === "support") return role !== "guest";
   if (panel === "agent") return role === "agent";
   if (panel === "admin") return role === "admin";
   if (SELLER_PANELS.includes(panel)) return role === "seller";

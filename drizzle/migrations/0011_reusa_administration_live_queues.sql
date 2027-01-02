@@ -1,0 +1,1 @@
+ALTER PUBLICATION supabase_realtime ADD TABLE public.verification_submissions, public.administrative_measures, public.audit_events, public.support_requests, public.notifications, public.listings, public.reports, public.account_controls;

@@ -56,7 +56,12 @@ import {
   X,
 } from "lucide-react";
 import { Toaster, toast } from "sonner";
-import { IdentityPreparation, PassportRecord, AgentDemo, DisputeDemo } from "@/components/reusa/trust-panels";
+import { PassportRecord, AgentDemo } from "@/components/reusa/trust-panels";
+import { IdentityFlow } from "@/components/reusa/identity-flow";
+import { AdminWorkspace } from "@/components/reusa/admin-workspace";
+import { WorkspaceProvider, useWorkspace } from "@/components/reusa/workspace-context";
+import { AccountPanel, SupportPanel, AccountNotices } from "@/components/reusa/account-panels";
+import { accountActionAllowed } from "@/lib/reusa-administration";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { publicationError, firstPublicationError, protectedPurchaseBreakdown, reputationBadge, CHAT_SAFETY, maskChatContacts } from "@/lib/reusa-rules";
 import { supabase } from "@/integrations/supabase/client";
@@ -103,13 +108,15 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: ReusaApp,
+  component: ReusaExperience,
 });
 
 type Language = "pt" | "en";
 type Role = "guest" | "buyer" | "seller" | "admin" | "agent";
 type Panel =
   | "home"
+  | "account"
+  | "support"
   | "agent"
   | "search"
   | "profile"
@@ -952,7 +959,10 @@ const ProvinceSelect = ({
   </Select>
 );
 
+function ReusaExperience() { return <WorkspaceProvider><ReusaApp /></WorkspaceProvider>; }
 function ReusaApp() {
+  const { workspace } = useWorkspace();
+  const [originAfterVerification, setOriginAfterVerification] = React.useState<Panel | null>(null);
   const t = translations;
   const [lang, setLang] = React.useState<Language>("pt");
   const [dark, setDark] = React.useState(false);
@@ -981,7 +991,7 @@ function ReusaApp() {
     "none" | "auth" | "detail" | "offer" | "profile" | "passport" | "report" | "wallet" | "chat"
   >("none");
   const [authMode, setAuthMode] = React.useState<"choose" | "login" | "signup">("choose");
-  const [authRole, setAuthRole] = React.useState<"buyer" | "seller">("buyer");
+  const [authRole, setAuthRole] = React.useState<"buyer" | "seller" | "admin" | "agent">("buyer");
   const [authEmail, setAuthEmail] = React.useState("");
   const [authPassword, setAuthPassword] = React.useState("");
   const [authName, setAuthName] = React.useState("");
@@ -1257,6 +1267,7 @@ function ReusaApp() {
       toast.error(lang === "pt" ? "Esta área é reservada à administração." : "This area is for administrators only.");
       return;
     }
+    if (next === "publish" && !requireIdentity("publish", "sell")) return;
     setPanel(next);
     setModal("none");
     setPendingFormError("");
@@ -1276,7 +1287,7 @@ function ReusaApp() {
     setPanel(nextRole === "seller" ? "dashboard" : nextRole === "admin" ? "admin" : nextRole === "agent" ? "agent" : "home");
     setModal("none");
   }
-  function showAuth(nextRole: "buyer" | "seller" = "buyer", mode: "choose" | "login" | "signup" = "choose") {
+  function showAuth(nextRole: "buyer" | "seller" | "admin" | "agent" = "buyer", mode: "choose" | "login" | "signup" = "choose") {
     setAuthRole(nextRole);
     setAuthMode(mode);
     setAuthError("");
@@ -1418,6 +1429,7 @@ function ReusaApp() {
         return;
       }
       if (item.sellerId === activeAccount?.id || (!item.sellerId && item.seller === activeAccount?.full_name)) { toast.error(lang === "pt" ? "Não podes comprar o teu próprio anúncio." : "You cannot buy your own listing."); return; }
+      if (!requireIdentity("delivery", "buy")) return;
       setPaymentConditionsAccepted(false);
       const id = crypto.randomUUID();
       const order: OrderDemo = {
@@ -1452,8 +1464,9 @@ function ReusaApp() {
         return;
       }
       const { data: roles, error: roleError } = await supabase.from("user_roles").select("role").eq("user_id", data.user.id);
-      if (roleError || !roles?.some(row => row.role === "buyer" || row.role === "seller")) { await supabase.auth.signOut(); setAuthError(L.invalidLogin); return; }
-      if (!roles.some(row => row.role === authRole)) {
+      const staffLogin = authRole === "admin" || authRole === "agent";
+      if (roleError || !roles || (staffLogin ? !roles.some(row => row.role === authRole) : !roles.some(row => row.role === "buyer" || row.role === "seller"))) { await supabase.auth.signOut(); setAuthError(lang === "pt" ? "Não foi possível entrar nesta área. Confirma os dados e o acesso autorizado." : "Could not sign in to this area. Check your details and authorized access."); return; }
+      if (!staffLogin && !roles.some(row => row.role === authRole)) {
         const { error: activationError } = await supabase.rpc("activate_marketplace_profile", { requested_role: authRole });
         if (activationError) { await supabase.auth.signOut(); setAuthError(L.invalidLogin); return; }
       }
@@ -1467,10 +1480,11 @@ function ReusaApp() {
         account_type: accountType,
       });
       setRole(accountType);
-      setPanel(accountType === "seller" ? "dashboard" : "home");
+      setPanel(accountType === "seller" ? "dashboard" : accountType === "admin" ? "admin" : accountType === "agent" ? "agent" : "home");
       toast.success(L.welcome);
       return;
     }
+    if (authRole === "admin" || authRole === "agent") { setAuthError(L.invalidLogin); return; }
     const e164 = authPhone.replace(/\s/g, "");
     if (
       !authName.trim() ||
@@ -1722,9 +1736,23 @@ function ReusaApp() {
     if (demoMode || !activeAccount || !accountRoles.data) return;
     const preferred = sessionStorage.getItem(`reusa-profile-${activeAccount.id}`);
     const available = accountRoles.data.map(row => row.role);
-    const next: Role = (preferred === "buyer" || preferred === "seller") && available.includes(preferred) ? preferred : available.includes(role) ? role : available.includes("seller") ? "seller" : "buyer";
+    const next: Role = (preferred === "admin" || preferred === "agent" || preferred === "buyer" || preferred === "seller") && available.includes(preferred) ? preferred : available.includes("admin") ? "admin" : available.includes("agent") ? "agent" : available.includes(role) ? role : available.includes("seller") ? "seller" : "buyer";
+    if (next === "admin" && panel === "home") setPanel("admin");
     setRole(next);
   }, [accountRoles.data, activeAccount?.id, demoMode]);
+  const accountControl = useQuery({
+    queryKey: ["account-control", activeAccount?.id], enabled: hydrated && !demoMode && Boolean(activeAccount?.id),
+    queryFn: async () => { const id = activeAccount?.id ?? ""; const [profile, control] = await Promise.all([supabase.from("profiles").select("identity_verified,phone").eq("id",id).single(),supabase.from("account_controls").select("*").eq("user_id",id).maybeSingle()]); if(profile.error || control.error) throw new Error("load"); return {profile:profile.data,control:control.data}; }
+  });
+  const demoAccount = workspace.users.find(user => user.id === activeAccount?.id);
+  const identityApproved = demoMode ? demoAccount?.verified === true : accountControl.data?.profile.identity_verified === true;
+  const currentControl = demoMode ? demoAccount?.control : accountControl.data?.control ?? undefined;
+  React.useEffect(() => { if (demoMode || !activeAccount) return; const channel = supabase.channel(`account-control-${crypto.randomUUID()}`).on("postgres_changes", {event:"*",schema:"public",table:"account_controls",filter:`user_id=eq.${activeAccount.id}`},() => {void queryClient.invalidateQueries({queryKey:["account-control"]});}).subscribe(); return () => {void supabase.removeChannel(channel)}; }, [demoMode,activeAccount?.id,queryClient]);
+  function requireIdentity(target: Panel, scope: "buy" | "sell") {
+    if (!accountActionAllowed(currentControl, scope, Date.now())) { toast.error(lang === "pt" ? `A conta tem uma restrição: ${currentControl?.reason ?? ""}. Podes contestar no Apoio.` : `Your account is restricted: ${currentControl?.reason ?? ""}. You may appeal through Support.`); return false; }
+    if (!identityApproved) { setOriginAfterVerification(target); setPanel("identity"); setModal("none"); toast.error(lang === "pt" ? "A tua identidade precisa de aprovação antes de comprar ou publicar." : "Your identity needs approval before purchasing or publishing."); return false; }
+    return true;
+  }
   const savedListings = useQuery({
     queryKey: ["marketplace-listings", activeAccount?.id ?? "guest", demoMode], enabled: hydrated && !demoMode,
     queryFn: async () => {
@@ -1800,6 +1828,7 @@ function ReusaApp() {
     const issue = firstPublicationError(publishDraft());
     if (issue) { showPublicationError(issue.error); setPublishStep(issue.step); return; }
     if (!publishAccepted) { showPublicationError("terms"); return; }
+    if (!requireIdentity("publish", "sell")) return;
     const sellerAccount = activeAccount;
     setPublishing(true);
 
@@ -1828,7 +1857,7 @@ function ReusaApp() {
         serialNumber: publishSerial.trim(),
         sellerId: sellerAccount.id,
         images: persistentPhotos,
-        status: "active",
+        status: "pending",
         state: publishState,
         image: persistentPhotos[0] ?? SEED_LISTINGS[0]?.image ?? "",
         seller: sellerAccount.full_name,
@@ -1875,7 +1904,8 @@ function ReusaApp() {
         ownListings: [newListing, ...(prev.ownListings ?? [])],
       }));
 
-      notify(L.published, true);
+      setTabFilter("pending");
+      notify(lang === "pt" ? "Anúncio guardado e enviado para aprovação." : "Listing saved and sent for approval.", true);
       setPublishStep(1);
       setPublishTitle("");
       setPublishDescription("");
@@ -2583,6 +2613,8 @@ function ReusaApp() {
                   {L.listItem}
                 </Button>
               )}
+              {role !== "guest" && <Button variant="ghost" size="sm" onClick={() => navigate("account")}>{lang === "pt" ? "Perfil" : "Profile"}</Button>}
+              {role !== "guest" && <Button variant="ghost" size="sm" onClick={() => navigate("support")}>{lang === "pt" ? "Apoio" : "Support"}</Button>}
               {(role === "buyer" || role === "seller") && <Button variant="outline" size="sm" onClick={switchMarketplaceProfile} aria-label={lang === "pt" ? "Alternar perfil" : "Switch profile"}>{role === "buyer" ? (lang === "pt" ? "Vender" : "Sell") : (lang === "pt" ? "Comprar" : "Buy")}</Button>}
               {role !== "guest" && (
                 <Tooltip>
@@ -2604,6 +2636,7 @@ function ReusaApp() {
           </div>
         </header>
 
+        {activeAccount && currentControl && !accountActionAllowed(currentControl,"account",Date.now()) && <aside className="privacy-callout" role="alert">{lang === "pt" ? "Conta com acesso limitado" : "Account access restricted"}: {currentControl.reason}<Button variant="outline" onClick={() => navigate("support")}>{lang === "pt" ? "Contestar" : "Appeal"}</Button></aside>}
         {demoMode && (
           <aside className="demo-ribbon">
             <span>
@@ -3117,22 +3150,23 @@ function ReusaApp() {
                     </button>
                     <div className="auth-alt">
                       <span>{lang === "pt" ? "Entrar como moderador" : "Enter as a moderator"}</span>
-                      <button onClick={() => showAuth("buyer", "login")}>{L.signIn}</button>
+                      <button onClick={() => showAuth("admin", "login")}>ADMIN</button>
+                      <button onClick={() => showAuth("agent", "login")}>{lang === "pt" ? "Área do Agente" : "Agent area"}</button>
                     </div>
                   </>
                 ) : (
                   <>
-                    <div className="auth-switch">
+                    {(authRole === "buyer" || authRole === "seller") && <div className="auth-switch">
                       <button className={authRole === "buyer" ? "selected" : ""} onClick={() => setAuthRole("buyer")}>
                         {L.buyer}
                       </button>
                       <button className={authRole === "seller" ? "selected" : ""} onClick={() => setAuthRole("seller")}>
                         {L.seller}
                       </button>
-                    </div>
+                    </div>}
                     <div className="eyebrow">{authMode === "signup" ? L.signUp : L.signIn}</div>
                     <h2>
-                      {authMode === "signup" ? L.newAccount : authRole === "buyer" ? L.buyerEnter : L.sellerEnter}
+                      {authRole === "admin" ? (lang === "pt" ? "Login administrativo" : "Administrative login") : authRole === "agent" ? (lang === "pt" ? "Login do Agente" : "Agent login") : authMode === "signup" ? L.newAccount : authRole === "buyer" ? L.buyerEnter : L.sellerEnter}
                     </h2>
                     <form className="auth-form" onSubmit={completeAuth} noValidate>
                       {authMode === "signup" && (
@@ -3260,6 +3294,7 @@ function ReusaApp() {
                         <ArrowRight size={16} />
                       </Button>
                     </form>
+                    {(authRole === "buyer" || authRole === "seller") && <>
                     <div className="auth-divider">
                       <span>{lang === "pt" ? "ou continua com" : "or continue with"}</span>
                     </div>
@@ -3282,6 +3317,7 @@ function ReusaApp() {
                         {authMode === "signup" ? L.signIn : L.createAccount}
                       </button>
                     </p>
+                    </>}
                     {authMode === "signup" && (
                       <button className="auth-visitor" onClick={() => navigate("home")}>
                         <Eye size={15} />
@@ -3632,6 +3668,7 @@ function ReusaApp() {
                   ["live", L.live],
                   ["sold", L.sold],
                   ["paused", L.paused],
+                  ["pending", lang === "pt" ? "Pendentes" : "Pending"],
                 ].map(([value, label]) => (
                   <button
                     key={value}
@@ -3644,14 +3681,14 @@ function ReusaApp() {
                         ? userListings.filter(item => (!item.status || item.status === "active") && !pausedIds.includes(item.id)).length
                         : value === "sold"
                           ? userListings.filter(item => item.status === "sold").length
-                          : userListings.filter(item => item.status === "paused" || pausedIds.includes(item.id)).length}
+                          : value === "pending" ? userListings.filter(item => item.status === "pending").length : userListings.filter(item => item.status === "paused" || pausedIds.includes(item.id)).length}
                     </span>
                   </button>
                 ))}
               </div>
               {userListings.length > 0 ? (
                 <div className="listing-grid">
-                  {userListings.filter(item => item.status !== "removed" && (tabFilter === "paused" ? (item.status === "paused" || pausedIds.includes(item.id)) : tabFilter === "sold" ? item.status === "sold" : (!item.status || item.status === "active") && !pausedIds.includes(item.id))).map((item, index) => (
+                  {userListings.filter(item => item.status !== "removed" && (tabFilter === "pending" ? item.status === "pending" : tabFilter === "paused" ? (item.status === "paused" || pausedIds.includes(item.id)) : tabFilter === "sold" ? item.status === "sold" : (!item.status || item.status === "active") && !pausedIds.includes(item.id))).map((item, index) => (
                     <div key={item.id} className="own-listing">
                       <ListingCard item={item} index={index} />
                       <div className="own-listing-actions">
@@ -3764,7 +3801,9 @@ function ReusaApp() {
           </main>
         )}
 
-        {panel === "identity" && <IdentityPreparation lang={lang} demo={demoMode} phone={authPhone || (demoMode ? "923000456" : "")} onBack={() => navigate(role === "seller" ? "dashboard" : "home")} />}
+        {panel === "identity" && activeAccount && <IdentityFlow lang={lang} demo={demoMode} userId={activeAccount.id} phone={demoAccount?.phone ?? accountControl.data?.profile.phone ?? authPhone} name={activeAccount.full_name} onBack={() => navigate(identityApproved && originAfterVerification ? originAfterVerification : role === "seller" ? "dashboard" : "home")} />}
+        {panel === "account" && activeAccount && <AccountPanel lang={lang} demo={demoMode} userId={activeAccount.id} name={activeAccount.full_name} onVerify={() => navigate("identity")} onSupport={() => navigate("support")} onSwitch={switchMarketplaceProfile} onSaved={name => setActiveAccount(a => a ? {...a,full_name:name} : a)} />}
+        {panel === "support" && activeAccount && <SupportPanel lang={lang} demo={demoMode} userId={activeAccount.id} /> }
         {panel === "agent" && role === "agent" && demoMode && <AgentDemo lang={lang} onBack={() => navigate("home")} />}
 
         {panel === "passport" && (
@@ -3780,7 +3819,7 @@ function ReusaApp() {
               <h1>{L.passportTitle}</h1>
               <p>{L.passportExplain}</p>
             </div>
-            <PassportRecord lang={lang} item={selected?.passport ? selected : listings.find(item => item.passport)} demo={demoMode} verified={role !== "guest"} onVerify={() => role === "guest" ? showAuth() : navigate("identity")} onReport={() => { const item = selected?.passport ? selected : listings.find(item => item.passport); if (item) reportItem(item); }} onDetail={() => { const item = selected?.passport ? selected : listings.find(item => item.passport); if (item) openDetail(item); }} />
+            <PassportRecord lang={lang} item={selected?.passport ? selected : listings.find(item => item.passport)} demo={demoMode} verified={identityApproved} onVerify={() => role === "guest" ? showAuth() : navigate("identity")} onReport={() => { const item = selected?.passport ? selected : listings.find(item => item.passport); if (item) reportItem(item); }} onDetail={() => { const item = selected?.passport ? selected : listings.find(item => item.passport); if (item) openDetail(item); }} />
             {role === "seller" ? (
               <form className="content-form passport-builder" onSubmit={(event) => void createPassport(event)}>
                 <div className="form-section-title">
@@ -3870,7 +3909,7 @@ function ReusaApp() {
           </main>
         )}
 
-        {panel === "notifications" && (
+        {panel === "notifications" && (!demoMode && activeAccount ? <AccountNotices lang={lang} userId={activeAccount.id} /> : (
           <main className="page-shell interior-page">
             <div className="dashboard-intro">
               <div>
@@ -3922,7 +3961,7 @@ function ReusaApp() {
               {!state.notices.length && <p className="empty-note">{L.noNotifications}</p>}
             </div>
           </main>
-        )}
+        ))}
 
         {panel === "chat" && (
           <main className="page-shell interior-page">
@@ -4316,7 +4355,7 @@ function ReusaApp() {
               <ShieldCheck size={18} />
               <span>{L.vaultNote}</span>
             </div>
-            <div className="privacy-callout"><MapPin size={18} /><span>{lang === "pt" ? "Ponto Seguro Viana · Local fictício de demonstração · Segunda a sábado, 09:00–17:00. Pagamento e entrega simulados; não transfiras dinheiro real." : "Viana Safe Point · Fictional demo location · Monday–Saturday, 09:00–17:00. Simulated payment and delivery; do not transfer real money."}</span></div>
+            <div className="privacy-callout"><MapPin size={18} /><span>{lang === "pt" ? "A entrega é feita num Ponto Seguro REUSA AO. O local e o mapa só aparecem depois do pagamento confirmado. Pagamento simulado; não transfiras dinheiro real." : "Delivery takes place at a REUSA AO Safe Point. Location and map appear only after confirmed payment. Simulated payment; do not transfer real money."}</span></div>
             <form
               className="content-form receipt-form"
               onSubmit={(event) => {
@@ -4569,152 +4608,7 @@ function ReusaApp() {
           </main>
         )}
 
-        {panel === "admin" && role === "admin" && (
-          <main className="page-shell interior-page admin-page">
-            <div className="dashboard-intro">
-              <div>
-                <div className="eyebrow">REUSA AO · SEGURANÇA</div>
-                <h1>{L.adminTitle}</h1>
-                <p>{L.adminSub}</p>
-              </div>
-              <Shield className="admin-heading-icon" size={24} />
-            </div>
-            {demoMode && <DisputeDemo lang={lang} />}
-            <div className="admin-demo-notice">
-              <ShieldAlert size={17} />
-              {L.adminHint}
-            </div>
-            <form
-              className="admin-fee-form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (!(feePercent > 0 && feePercent < 50)) {
-                  toast.error(
-                    lang === "pt" ? "A taxa deve estar entre 0,1% e 49%." : "The fee must be between 0.1% and 49%.",
-                  );
-                  return;
-                }
-                if (!Number.isFinite(buyerProtectionFee) || buyerProtectionFee < 0) { toast.error(L.required); return; }
-                localStorage.setItem("reusa-fee", String(feePercent));
-                localStorage.setItem("reusa-buyer-fee", String(buyerProtectionFee));
-                toast.success(
-                  lang === "pt"
-                    ? `Taxa da plataforma definida em ${feePercent}% (demonstração).`
-                    : `Platform fee set to ${feePercent}% (demo).`,
-                );
-              }}
-            >
-              <Label htmlFor="fee-input">{lang === "pt" ? "Taxa da plataforma (%)" : "Platform fee (%)"}</Label>
-              <Label htmlFor="buyer-protection-fee">{lang === "pt" ? "Taxa de proteção do comprador (Kz, demonstração)" : "Buyer protection fee (Kz, demo)"}</Label>
-              <Input id="buyer-protection-fee" type="number" min={0} value={buyerProtectionFee} onChange={event => setBuyerProtectionFee(Number(event.target.value))} />
-              <Input
-                id="fee-input"
-                type="number"
-                step="0.1"
-                min={0.1}
-                max={49}
-                value={feePercent}
-                onChange={(event) => setFeePercent(Number(event.target.value))}
-                className="h-10 w-28"
-              />
-              <Button size="sm" type="submit">
-                {lang === "pt" ? "Guardar taxa" : "Save fee"}
-              </Button>
-              <span className="auth-note">
-                {lang === "pt"
-                  ? `Exemplo: 250 000 Kz → comissão ${money(vaultBreakdown(250000, feePercent).fee)}, vendedor recebe ${money(vaultBreakdown(250000, feePercent).sellerNet)}`
-                  : `Example: 250,000 Kz → fee ${money(vaultBreakdown(250000, feePercent).fee)}, seller receives ${money(vaultBreakdown(250000, feePercent).sellerNet)}`}
-              </span>
-            </form>
-            <div className="stat-grid">
-              <div className="stat-tile">
-                <span>{L.usersCount}</span>
-                <strong>2 481</strong>
-                <User size={17} />
-              </div>
-              <div className="stat-tile">
-                <span>{L.listingCount}</span>
-                <strong>{listings.length.toLocaleString("pt-AO")}</strong>
-                <ShoppingBag size={17} />
-              </div>
-              <div className="stat-tile">
-                <span>{L.reportCount}</span>
-                <strong>{adminFlags.length.toLocaleString("pt-AO")}</strong>
-                <ShieldAlert size={17} />
-              </div>
-            </div>
-            <div className="moderation-table">
-              <div className="moderation-table-title">
-                <div>
-                  <div className="eyebrow">{L.teamFocus}</div>
-                  <h2>{L.flagged}</h2>
-                </div>
-                <span>
-                  {adminFlags.length} {lang === "pt" ? "sinais" : "signals"}
-                </span>
-              </div>
-              {adminFlags.map((flag) => (
-                <article className="moderation-row" key={flag}>
-                  <span className="moderation-alert-icon">
-                    <ShieldAlert size={17} />
-                  </span>
-                  <div>
-                    <strong>
-                      {flag === "receipt" ? L.flaggedReceipt : flag === "profile" ? L.suspiciousUser : L.reportTitle}
-                    </strong>
-                    <span>
-                      {flag === "receipt"
-                        ? "AO–TX–83421 · 350 000 Kz"
-                        : flag === "profile"
-                          ? "Luanda · 14:32"
-                          : L.reportTitle}
-                    </span>
-                  </div>
-                  <div className="moderation-actions">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setAdminFlags((old) => old.filter((item) => item !== flag));
-                        notify(L.approve);
-                      }}
-                    >
-                      {L.approve}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        setAdminFlags((old) => old.filter((item) => item !== flag));
-                        notify(L.block);
-                      }}
-                    >
-                      {flag === "receipt" ? L.block : L.ban}
-                    </Button>
-                    <Button
-                      aria-label={L.remove}
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => {
-                        setAdminFlags((old) => old.filter((item) => item !== flag));
-                        notify(L.remove);
-                      }}
-                    >
-                      <Trash2 size={14} />
-                    </Button>
-                  </div>
-                </article>
-              ))}
-              {!adminFlags.length && <p className="empty-note">{L.noNotifications}</p>}
-            </div>
-            <div className="admin-demo-notice">
-              <LockKeyhole size={16} />
-              {lang === "pt"
-                ? "Demonstração local: os botões alteram apenas exemplos e não aplicam permissões nem decisões reais."
-                : "Local demonstration: these buttons change examples only, not real permissions or decisions."}
-            </div>
-          </main>
-        )}
+        {panel === "admin" && role === "admin" && activeAccount && <AdminWorkspace lang={lang} demo={demoMode} userId={activeAccount.id} listings={listings} onModerate={async (id,status) => { if (!demoMode) return; const item=listings.find(l=>l.id===id); if(!item) throw new Error("missing"); if(status==="active" && ["Telemóveis","Computadores","PlayStation","Mota","TV e Áudio"].includes(item.category) && !item.passport) throw new Error("passport"); const updated={...item,status}; if(item.sellerId?.startsWith("demo-")) await saveDemoListing(updated); setListings(old=>old.map(l=>l.id===id?updated:l)); setState(old=>({...old,ownListings:old.ownListings.map(l=>l.id===id?updated:l)})); }} />}
 
         {(modal === "detail" || modal === "profile" || modal === "offer" || modal === "report") && selected && (
           <div
